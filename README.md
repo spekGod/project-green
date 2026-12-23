@@ -58,3 +58,7 @@ Details, limits and the checkers are in [bench/hard/RESULTS.md](bench/hard/RESUL
 ## Tests
 
     cargo test
+
+## Licence
+
+[MIT](LICENSE)
