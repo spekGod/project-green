@@ -125,7 +125,7 @@ Full details and limits: [0.4](bench/hard/RESULTS_v0.4.md) · [0.2 and 0.3](benc
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[JSON] --> B[Distance formulas]
     B --> C[Triangles on a grid]
     C --> D[Simplified mesh]
