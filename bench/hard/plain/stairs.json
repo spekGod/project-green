@@ -1,0 +1,7 @@
+{"parts": [
+  {"id": "column", "shape": "cylinder", "d": 10, "h": 75, "on": "ground"},
+  {"id": "steps", "repeat": {"ring": 12, "turn": 30, "rise": 5}, "parts": [
+    {"id": "board", "shape": "box", "size": [40, 12, 3], "at": [20, 0, 3.5]},
+    {"id": "post", "shape": "cylinder", "d": 2, "h": 15.5, "at": [37, 0, 12.25]}]},
+  {"id": "rail", "shape": "coil", "ring": 37, "d": 3, "pitch": 60, "turns": "11/12", "at": [0, 0, 47.5]}],
+ "check": {"pieces": 1}}

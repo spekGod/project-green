@@ -1,0 +1,6 @@
+{"parts": [
+  {"id": "plate", "shape": "box", "size": [90, 30, 4.5], "corners": 4, "on": "ground"},
+  {"id": "pocket", "op": "cut", "shape": "box", "size": [86, 26, 1.5], "corners": 2, "into": "plate"},
+  {"id": "name", "shape": "text", "text": "NOVA 7", "size": 12, "h": 1.52, "at": [6, 0, 3.74]},
+  {"id": "hole", "op": "cut", "shape": "cylinder", "d": 5, "h": "through", "at": [-37, 0, 0]}],
+ "check": {"pieces": 1, "size": [90, 30, 4.5]}}

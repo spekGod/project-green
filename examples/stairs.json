@@ -1,0 +1,14 @@
+{
+  "vars": {"count": 16, "turn": 30, "rise": 6, "reach": 45, "post": 22},
+  "parts": [
+    {"id": "base", "shape": "cylinder", "r": "reach + 5", "h": 4, "round": 1, "on": "ground", "color": "gray"},
+    {"id": "column", "shape": "cylinder", "d": 12, "h": "rise * count + post", "on": "base", "color": "steel"},
+    {"id": "steps", "on": "base", "gap": "rise - 3", "repeat": {"ring": "count", "turn": "turn", "rise": "rise"}, "parts": [
+      {"id": "board", "shape": "box", "size": ["reach", 15, 3], "at": ["reach / 2", 0, 0], "color": "wood"},
+      {"id": "post", "shape": "cylinder", "d": 2, "h": "post", "at": ["reach - 4", 0, "post / 2"], "color": "steel"}
+    ]},
+    {"id": "rail", "shape": "coil", "ring": "reach - 4", "d": 3.5, "pitch": "rise * 360 / turn", "turns": "(count - 1) * turn / 360",
+     "at": [0, 0, "4 + rise - 1.5 + post + rise * (count - 1) / 2"], "color": "wood"}
+  ],
+  "check": {"pieces": 1}
+}

@@ -1,0 +1,7 @@
+{"parts": [
+  {"id": "cup", "shape": "cylinder", "r": 40, "h": 95, "round": 1.5, "color": "blue"},
+  {"id": "handle", "shape": "tube", "r": 5, "smooth": true, "blend": 3, "color": "blue",
+   "points": [[36, 0, 28], [58, 0, 26], [68, 0, 0], [58, 0, -26], [36, 0, -28]]},
+  {"id": "inside", "op": "cut", "shape": "cylinder", "r": 36, "h": 101, "round": 3, "into": "cup", "gap": -10}
+ ],
+ "check": {"pieces": 1, "min_wall": 3.5}}

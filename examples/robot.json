@@ -1,0 +1,12 @@
+{"parts": [
+  {"id": "body", "shape": "box", "size": [40, 28, 44], "round": 8, "color": "orange"},
+  {"id": "neck", "shape": "cylinder", "r": 6, "h": 8, "on": "body", "gap": -2, "color": "gray"},
+  {"id": "head", "shape": "box", "size": [34, 28, 26], "round": 9, "on": "neck", "gap": -2, "color": "orange"},
+  {"id": "eyes", "shape": "sphere", "r": 4.5, "on": "head.front", "gap": -5, "at": [8, 0, 2], "mirror": "x", "color": "black"},
+  {"id": "antenna", "shape": "capsule", "r": 1.5, "h": 14, "on": "head", "gap": -2, "color": "gray"},
+  {"id": "bulb", "shape": "sphere", "r": 3.5, "on": "antenna", "gap": -2, "color": "red"},
+  {"id": "arms", "shape": "capsule", "r": 5, "h": 34, "in": "body", "at": [23, 0, 2], "rotate": [0, -12, 0], "mirror": "x", "color": "gray"},
+  {"id": "legs", "shape": "cylinder", "r": 7, "h": 18, "under": "body", "gap": -3, "at": [10, 0, 0], "mirror": "x", "color": "gray"},
+  {"id": "feet", "shape": "ellipsoid", "size": [18, 26, 12], "under": "legs", "gap": -6, "at": [10, -3, 0], "mirror": "x", "color": "orange"}
+ ],
+ "check": {"pieces": 1}}

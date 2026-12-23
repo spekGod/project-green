@@ -1,0 +1,5 @@
+{"parts": [
+  {"id": "vase", "shape": "revolve", "smooth": true, "to_axis": true, "hollow": 3, "open": "top", "color": "green",
+   "points": [[32, 0], [55, 40], [48, 90], [24, 130], [34, 160]]}
+ ],
+ "check": {"pieces": 1, "min_wall": 2.8}}

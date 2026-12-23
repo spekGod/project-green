@@ -1,0 +1,10 @@
+{
+  "vars": {"pitch": 1.5, "long": 24},
+  "parts": [
+    {"id": "knob", "shape": "gear", "teeth": 24, "d": 26, "h": 7, "on": "ground", "color": "orange"},
+    {"id": "trim", "op": "keep", "shape": "cylinder", "d": 25.4, "h": 7, "round": 1, "on": "ground"},
+    {"id": "screw", "shape": "thread", "d": 10, "pitch": "pitch", "h": "long", "on": "knob", "color": "steel"},
+    {"id": "spring", "shape": "coil", "ring": 8, "d": 1.4, "pitch": 3.2, "turns": 4, "on": "knob", "gap": -0.5, "color": "blue"}
+  ],
+  "check": {"pieces": 1}
+}

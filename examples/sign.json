@@ -1,0 +1,12 @@
+{
+  "vars": {"wide": 90, "tall": 40, "edge": 6},
+  "parts": [
+    {"id": "plate", "shape": "box", "size": ["wide", "tall", 3], "corners": 5, "on": "ground", "color": "steel"},
+    {"id": "rim", "shape": "wall", "closed": true, "thick": 1.2, "h": 1, "on": "plate", "color": "white",
+     "points": [["-wide/2 + 3", "-tall/2 + 3", 3], ["wide/2 - 3", "-tall/2 + 3", 3], ["wide/2 - 3", "tall/2 - 3", 3], ["-wide/2 + 3", "tall/2 - 3", 3]]},
+    {"id": "title", "shape": "text", "text": "GREEN", "size": 11, "h": 1, "on": "plate", "at": [0, 5, 0], "color": "white"},
+    {"id": "small", "op": "cut", "shape": "text", "text": "made from JSON", "size": 5, "h": 0.8, "into": "plate", "at": [0, -9, 0]},
+    {"id": "holes", "op": "cut", "shape": "cylinder", "d": 3.2, "h": "through", "repeat": {"at": [["-wide/2 + edge + 2", 0, 0], ["wide/2 - edge - 2", 0, 0]]}}
+  ],
+  "check": {"pieces": 1, "size": ["wide", "tall", 4]}
+}

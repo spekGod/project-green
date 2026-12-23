@@ -1,0 +1,5 @@
+{"parts": [
+  {"id": "seat", "shape": "cylinder", "r": 160, "h": 25, "round": 5, "color": "wood"},
+  {"id": "legs", "shape": "cylinder", "r": 14, "h": 420, "under": "seat", "repeat": {"ring": 4, "r": 120}, "color": "brown"}
+ ],
+ "check": {"pieces": 1, "max_size": [330, 330, 450]}}

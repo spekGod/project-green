@@ -1,0 +1,8 @@
+{"parts": [
+  {"id": "profile", "shape": "extrude", "axis": "x", "h": 40, "round": 1, "color": "steel",
+   "points": [[0, 0], [60, 0], [60, 6], [6, 6], [6, 50], [0, 50]]},
+  {"id": "rib", "shape": "extrude", "axis": "x", "h": 5, "points": [[5, 5], [45, 5], [5, 38]], "blend": 2, "color": "steel"},
+  {"id": "base_holes", "op": "cut", "shape": "cylinder", "d": 5.5, "h": 20, "at": [12, 48, 3], "mirror": "x"},
+  {"id": "wall_holes", "op": "cut", "shape": "cylinder", "d": 5.5, "h": 20, "axis": "y", "at": [12, 3, 38], "mirror": "x"}
+ ],
+ "check": {"pieces": 1, "size": [40, 60, 50]}}

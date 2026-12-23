@@ -1,0 +1,749 @@
+{
+ "plate": {
+  "text": "A mounting plate, 80 x 50 x 5 mm, lying flat with its bottom on z = 0 and centred on x = 0, y = 0. The four vertical corner edges are rounded with a 5 mm radius; the top and bottom edges stay sharp. Four 4.5 mm diameter holes go straight through at x = +-33, y = +-18. One 20 mm diameter hole goes straight through the centre.",
+  "checks": {
+   "size": [
+    80,
+    50,
+    5
+   ],
+   "min": [
+    -40,
+    -25,
+    0
+   ],
+   "volume_cm3": [
+    17.79,
+    18.33
+   ],
+   "solid": [
+    [
+     20,
+     0,
+     2.5
+    ],
+    [
+     39,
+     0,
+     0.4
+    ],
+    [
+     39,
+     0,
+     4.6
+    ],
+    [
+     -28,
+     18,
+     2.5
+    ],
+    [
+     36.3,
+     21.3,
+     2.5
+    ]
+   ],
+   "empty": [
+    [
+     0,
+     0,
+     2.5
+    ],
+    [
+     9.5,
+     0,
+     2.5
+    ],
+    [
+     33,
+     18,
+     0.5
+    ],
+    [
+     -33,
+     -18,
+     4.5
+    ],
+    [
+     33,
+     -18,
+     2.5
+    ],
+    [
+     39.3,
+     24.3,
+     2.5
+    ]
+   ]
+  }
+ },
+ "mug": {
+  "text": "A coffee mug. The body is a cylinder of 80 mm outer diameter and 95 mm height, standing on z = 0 and centred on the z axis, open at the top, with 4 mm thick walls and a 5 mm thick floor. A D-shaped handle, 10 mm thick with a round cross-section, is on the +x side; it joins the body near z = 20 and z = 75 and reaches out to x = 70, give or take 2 mm. You can put fingers through the handle, and it does not poke into the inside of the mug. Outer edges at the rim and base may be softened by up to 1.5 mm.",
+  "checks": {
+   "max_x": [
+    68,
+    72
+   ],
+   "min_x": [
+    -40.1,
+    -39.9
+   ],
+   "z": [
+    0,
+    95
+   ],
+   "volume_cm3": [
+    114,
+    135
+   ],
+   "solid": [
+    [
+     -38,
+     0,
+     50
+    ],
+    [
+     0,
+     38,
+     90
+    ],
+    [
+     0,
+     0,
+     2.5
+    ],
+    [
+     38,
+     0,
+     50
+    ],
+    [
+     65,
+     0,
+     47.5
+    ]
+   ],
+   "empty": [
+    [
+     0,
+     0,
+     50
+    ],
+    [
+     0,
+     0,
+     94
+    ],
+    [
+     35.5,
+     0,
+     20
+    ],
+    [
+     35.5,
+     0,
+     75
+    ],
+    [
+     35.5,
+     0,
+     47
+    ],
+    [
+     50,
+     0,
+     47.5
+    ]
+   ]
+  }
+ },
+ "box": {
+  "text": "An electronics enclosure without a lid. Outside size 90 x 60 x 30 mm, bottom on z = 0, centred on x = 0, y = 0, open at the top, with 2 mm walls and a 2 mm floor. The four vertical outer corners are rounded with a 4 mm radius. Four round posts, 8 mm in diameter, stand on the floor at x = +-36, y = +-21 and end at z = 22. Each post has a 2.8 mm diameter screw hole going 12 mm down from its top. The front wall (facing -y) has a rectangular opening 12 mm wide and 6 mm high, centred at x = 0, z = 12.",
+  "checks": {
+   "size": [
+    90,
+    60,
+    30
+   ],
+   "min": [
+    -45,
+    -30,
+    0
+   ],
+   "volume_cm3": [
+    26.5,
+    32.5
+   ],
+   "solid": [
+    [
+     44,
+     0,
+     25
+    ],
+    [
+     0,
+     29,
+     15
+    ],
+    [
+     0,
+     0,
+     1
+    ],
+    [
+     36,
+     18,
+     20
+    ],
+    [
+     -36,
+     -18.5,
+     10
+    ],
+    [
+     36,
+     21,
+     6
+    ],
+    [
+     8,
+     -29,
+     12
+    ],
+    [
+     0,
+     -29,
+     17
+    ]
+   ],
+   "empty": [
+    [
+     0,
+     0,
+     10
+    ],
+    [
+     0,
+     0,
+     29
+    ],
+    [
+     36,
+     21,
+     21
+    ],
+    [
+     -36,
+     21,
+     12
+    ],
+    [
+     36,
+     -21,
+     16
+    ],
+    [
+     0,
+     -29,
+     12
+    ],
+    [
+     5,
+     -29,
+     14
+    ],
+    [
+     36,
+     21,
+     25
+    ],
+    [
+     44.5,
+     29.5,
+     15
+    ]
+   ]
+  }
+ },
+ "bracket": {
+  "text": "An L-shaped shelf bracket, 40 mm wide in x (from x = -20 to 20). The base plate covers y = 0 to 60 and z = 0 to 6. The wall plate covers y = 0 to 6 and z = 0 to 50. A triangular rib, 5 mm thick and centred on x = 0, fills the inside corner; its slope runs from y = 45, z = 6 to y = 6, z = 40. Two 5.5 mm holes go straight down through the base plate at x = +-12, y = 48. Two 5.5 mm holes go straight through the wall plate along y at x = +-12, z = 38.",
+  "checks": {
+   "size": [
+    40,
+    60,
+    50
+   ],
+   "min": [
+    -20,
+    0,
+    0
+   ],
+   "volume_cm3": [
+    26.5,
+    28.4
+   ],
+   "solid": [
+    [
+     0,
+     15,
+     20
+    ],
+    [
+     0,
+     30,
+     12
+    ],
+    [
+     2,
+     10,
+     30
+    ],
+    [
+     0,
+     48,
+     3
+    ],
+    [
+     0,
+     3,
+     45
+    ],
+    [
+     -18,
+     55,
+     3
+    ]
+   ],
+   "empty": [
+    [
+     12,
+     48,
+     3
+    ],
+    [
+     -12,
+     48,
+     3
+    ],
+    [
+     12,
+     3,
+     38
+    ],
+    [
+     -12,
+     3,
+     38
+    ],
+    [
+     4,
+     15,
+     20
+    ],
+    [
+     0,
+     35,
+     25
+    ],
+    [
+     15,
+     30,
+     20
+    ]
+   ]
+  }
+ },
+ "nut": {
+  "text": "A hexagonal nut, 30 mm across its flat sides and 12 mm high, standing on z = 0 and centred on the z axis, with two of its flat sides facing +y and -y. A plain 16 mm diameter hole goes through the middle. Both ends of the hole have a 1.5 mm chamfer at 45 degrees, so the hole is 19 mm wide at the top and bottom faces.",
+  "checks": {
+   "size": [
+    34.64,
+    30,
+    12
+   ],
+   "min": [
+    -17.32,
+    -15,
+    0
+   ],
+   "volume_cm3": [
+    6.68,
+    6.96
+   ],
+   "solid": [
+    [
+     0,
+     14.5,
+     6
+    ],
+    [
+     0,
+     -14.5,
+     6
+    ],
+    [
+     16.8,
+     0,
+     6
+    ],
+    [
+     8.4,
+     0,
+     6
+    ],
+    [
+     9.9,
+     0,
+     11.8
+    ]
+   ],
+   "empty": [
+    [
+     0,
+     0,
+     6
+    ],
+    [
+     7.7,
+     0,
+     6
+    ],
+    [
+     9,
+     0,
+     11.8
+    ],
+    [
+     9,
+     0,
+     0.2
+    ],
+    [
+     14,
+     12,
+     6
+    ]
+   ]
+  }
+ },
+ "gear": {
+  "text": "A flat spur gear, 10 mm thick, standing on z = 0 and centred on the z axis. It has 16 evenly spaced teeth, one of them centred on the +x direction. The root circle, at the bottom of the gaps, has a radius of 24 mm and the tooth tips reach a radius of 30 mm. Each tooth has straight sides and is about 6 mm wide at the root and 3 mm wide at the tip. An 8 mm diameter hole goes through the centre.",
+  "checks": {
+   "z": [
+    0,
+    10
+   ],
+   "max_x": [
+    29.8,
+    30.1
+   ],
+   "volume_cm3": [
+    20.5,
+    22.5
+   ],
+   "ring": {
+    "r": 27,
+    "z": 5,
+    "count": 16,
+    "solid_deg": 0,
+    "empty_deg": 11.25
+   },
+   "solid": [
+    [
+     29.5,
+     0,
+     5
+    ],
+    [
+     23,
+     4.57,
+     5
+    ],
+    [
+     10,
+     0,
+     5
+    ]
+   ],
+   "empty": [
+    [
+     0,
+     0,
+     5
+    ],
+    [
+     3.7,
+     0,
+     5
+    ],
+    [
+     24.9,
+     4.95,
+     5
+    ]
+   ]
+  }
+ },
+ "vase": {
+  "text": "A vase with a smooth, curvy outline, 160 mm high, standing on z = 0 and centred on the z axis. The outer radius is about 32 mm at the base, swells to about 55 mm at z = 45, narrows to about 24 mm at z = 125 and flares to about 34 mm at the rim. The outline is a smooth curve without visible corners. It is hollow and open at the top, with walls about 3 mm thick and a floor about 3 mm thick.",
+  "checks": {
+   "z": [
+    0,
+    160
+   ],
+   "max_x": [
+    53,
+    57.5
+   ],
+   "volume_cm3": [
+    115,
+    170
+   ],
+   "solid": [
+    [
+     53.5,
+     0,
+     45
+    ],
+    [
+     0,
+     -53.5,
+     45
+    ],
+    [
+     0,
+     0,
+     1.5
+    ],
+    [
+     22.7,
+     0,
+     125
+    ]
+   ],
+   "empty": [
+    [
+     0,
+     0,
+     20
+    ],
+    [
+     0,
+     0,
+     80
+    ],
+    [
+     48,
+     0,
+     45
+    ],
+    [
+     19,
+     0,
+     125
+    ],
+    [
+     0,
+     0,
+     159
+    ],
+    [
+     35,
+     0,
+     125
+    ],
+    [
+     28,
+     0,
+     157
+    ]
+   ]
+  }
+ },
+ "stool": {
+  "text": "A round stool. The seat is a disc of 320 mm diameter and 25 mm thickness, with its top at z = 450. Four round legs, 28 mm in diameter, run from the underside of the seat to the floor at z = 0. They splay outwards: at the seat each leg's centre is 100 mm from the z axis, and at the floor it is 140 mm from the z axis, in the +x, -x, +y and -y directions. The leg ends are cut flat at z = 0. A horizontal round ring, 14 mm thick, joins all four legs at z = 150, with its centre line meeting the legs' centre lines. Everything is one connected solid.",
+  "checks": {
+   "z": [
+    0,
+    450
+   ],
+   "size_xy_min": 305,
+   "volume_cm3": [
+    2950,
+    3450
+   ],
+   "solid": [
+    [
+     0,
+     0,
+     440
+    ],
+    [
+     155,
+     0,
+     437
+    ],
+    [
+     102,
+     0,
+     410
+    ],
+    [
+     138,
+     0,
+     12
+    ],
+    [
+     0,
+     138,
+     12
+    ],
+    [
+     -120,
+     0,
+     220
+    ],
+    [
+     0,
+     -120,
+     220
+    ],
+    [
+     90.2,
+     90.2,
+     150
+    ]
+   ],
+   "empty": [
+    [
+     0,
+     0,
+     200
+    ],
+    [
+     0,
+     0,
+     410
+    ],
+    [
+     100,
+     0,
+     20
+    ],
+    [
+     90.2,
+     90.2,
+     170
+    ],
+    [
+     90.2,
+     90.2,
+     130
+    ],
+    [
+     165,
+     0,
+     437
+    ]
+   ]
+  }
+ },
+ "duck": {
+  "text": "A cute rubber duck toy, recognisable at first sight, about 80 mm long from tail to beak along x, with the beak pointing to +x. It stands on z = 0 with a flat bottom so it does not roll. It has a plump body with an upturned tail, a round head, a beak, two eyes and a wing on each side. Body, head and wings are yellow, the beak is orange and the eyes are black if your output format keeps colour. Shapes flow into each other smoothly where the head meets the body. It is left-right symmetric and one connected solid.",
+  "checks": {
+   "z": [
+    0,
+    null
+   ],
+   "length_x": [
+    72,
+    88
+   ],
+   "flat_base": true,
+   "mirror_y": true,
+   "volume_cm3": [
+    30,
+    260
+   ],
+   "solid": [],
+   "empty": []
+  }
+ },
+ "spring": {
+  "text": "A coil spring along the z axis. The round wire is 4 mm thick, the coil's centre line has a radius of 15 mm, and it makes exactly 5 full turns with 8 mm of rise per turn. The centre line starts at x = 15, y = 0, z = 2 and turns counter-clockwise when seen from above. The wire ends may be flat or rounded.",
+  "checks": {
+   "volume_cm3": [
+    5.75,
+    6.2
+   ],
+   "max_x": [
+    16.8,
+    17.1
+   ],
+   "solid": [
+    [
+     -15,
+     0,
+     6
+    ],
+    [
+     15,
+     0,
+     10
+    ],
+    [
+     0,
+     15,
+     4
+    ],
+    [
+     0,
+     -15,
+     8
+    ],
+    [
+     -15,
+     0,
+     38
+    ],
+    [
+     15,
+     0,
+     34
+    ]
+   ],
+   "empty": [
+    [
+     0,
+     0,
+     20
+    ],
+    [
+     -15,
+     0,
+     10
+    ],
+    [
+     15,
+     0,
+     6
+    ],
+    [
+     0,
+     15,
+     8
+    ],
+    [
+     0,
+     -15,
+     4
+    ],
+    [
+     12,
+     0,
+     10
+    ]
+   ]
+  }
+ }
+}

@@ -1,0 +1,8 @@
+{"parts": [
+  {"id": "disc", "shape": "cylinder", "d": 80, "h": 3, "on": "ground"},
+  {"id": "hub", "shape": "cylinder", "d": 20, "h": 18, "on": "ground"},
+  {"id": "blades", "parts": [
+    {"id": "blade", "shape": "wall", "thick": 2, "h": 18, "at": [0, 0, 10], "points": [[10, 0], {"via": [24, -5], "to": [33, -18]}], "repeat": {"ring": 8}},
+    {"id": "slope", "op": "keep", "shape": "revolve", "to_axis": true, "points": [[42, 1], [42, 8], [0, 18.5]]}]},
+  {"id": "bore", "op": "cut", "shape": "cylinder", "d": 6, "h": "through"}],
+ "check": {"pieces": 1, "size": [80, 80, 18]}}

@@ -1,0 +1,5 @@
+{"parts": [
+  {"id": "head", "shape": "prism", "sides": 6, "flats": 17, "h": 6.4, "on": "ground"},
+  {"id": "neck", "shape": "cylinder", "d": 10, "h": 7.6, "on": "head"},
+  {"id": "thread", "shape": "thread", "d": 10, "core": 7, "root": 2.4, "tip": 0.6, "pitch": 3, "h": 26, "at": [0, 0, 27]}],
+ "check": {"pieces": 1}}
