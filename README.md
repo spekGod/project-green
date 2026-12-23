@@ -35,7 +35,8 @@ This puts one file, `green`, in `~/.local/bin`, after checking the download agai
 Then make something:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/spekGod/project-green/main/examples/robot.json | green build - -o robot.glb --png robot.png
+curl -fsSL https://raw.githubusercontent.com/spekGod/project-green/main/examples/robot.json \
+  | green build - -o robot.glb --png robot.png
 ```
 
 <details>
@@ -54,7 +55,8 @@ cargo install --git https://github.com/spekGod/project-green
 **Settings for the installer:** `GREEN_INSTALL_DIR` chooses the folder and `GREEN_VERSION` the version:
 
 ```bash
-curl -fsSL https://github.com/spekGod/project-green/releases/latest/download/install.sh | GREEN_INSTALL_DIR=/opt/tools GREEN_VERSION=0.4.1 sh
+curl -fsSL https://github.com/spekGod/project-green/releases/latest/download/install.sh \
+  | GREEN_INSTALL_DIR=/opt/tools GREEN_VERSION=0.4.1 sh
 ```
 
 [Read the installer](install.sh) first if you like. It is short.
