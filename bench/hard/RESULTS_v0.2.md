@@ -1,5 +1,7 @@
 # Harder test, second run: green v0.2
 
+The latest results are in [RESULTS_v0.4.md](RESULTS_v0.4.md).
+
 23 December 2026. The same six objects with the same wording and scorer, plus three new objects
 (`specs_new.json`, `score_new.py`). Three tries each, 27 fresh Sonnet agents, all with green v0.2.
 Specs, scorers and green were frozen before any agent ran. Blender was not run again.

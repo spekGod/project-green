@@ -43,11 +43,17 @@ Shapes are distance formulas, which makes cutting, rounding and blending reliabl
 ## How well it works
 
 Tested with fresh AI agents on objects such as a threaded bolt, a print-in-place hinge, an impeller and a screw cap.
-With version 0.2, all 27 models passed the checks. On the six objects also made with Blender in an earlier run, agents wrote 45% fewer tokens.
-These are small tests with one AI model, written by the same author as the tool.
-Details, limits and the checkers are in [bench/hard/RESULTS.md](bench/hard/RESULTS.md) and [bench/hard/RESULTS_v0.2.md](bench/hard/RESULTS_v0.2.md).
+With version 0.4, all 27 models (nine objects, three tries each) passed the checks. No agent used a script to write its first JSON; two later edited theirs with one.
+On the six objects also made with Blender in an earlier run, agents wrote 51% fewer tokens:
 
-![Models made by AI agents with green](bench/hard/results_v0.2.png)
+| Output tokens, 18 tries | Blender | green 0.1 | green 0.2 | green 0.4 |
+|---|---|---|---|---|
+| Six objects | 126,146 | 81,893 | 68,916 | 62,219 |
+
+These are small tests with one AI model, written by the same author as the tool, and `green` was improved using these same objects.
+Details and limits: [version 0.4](bench/hard/RESULTS_v0.4.md), [versions 0.2 and 0.3](bench/hard/RESULTS_v0.2.md), and [version 0.1 against Blender](bench/hard/RESULTS.md).
+
+![Models made by AI agents with green](bench/hard/results_v0.4.png)
 
 ## Limits
 

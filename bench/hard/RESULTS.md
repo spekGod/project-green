@@ -1,5 +1,7 @@
 # Harder test: green v0.1 against Blender 5.3
 
+The latest results are in [RESULTS_v0.4.md](RESULTS_v0.4.md).
+
 23 December 2026. Six difficult objects, three tries each with each tool, 36 fresh Sonnet agents.
 Specs and scorer were fixed before any agent ran, and green was not changed.
 The picture `results.png` shows try 2 of each object: green on top, Blender below.
