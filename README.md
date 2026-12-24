@@ -58,7 +58,7 @@ cargo install --git https://github.com/spekGod/project-green
 
 ```bash
 curl -fsSL https://github.com/spekGod/project-green/releases/latest/download/install.sh \
-  | GREEN_INSTALL_DIR=/opt/tools GREEN_VERSION=0.5.0 sh
+  | GREEN_INSTALL_DIR=/opt/tools GREEN_VERSION=0.6.0 sh
 ```
 
 [Read the installer](install.sh) first if you like. It is short.
