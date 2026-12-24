@@ -58,7 +58,7 @@ cargo install --git https://github.com/spekGod/project-green
 
 ```bash
 curl -fsSL https://github.com/spekGod/project-green/releases/latest/download/install.sh \
-  | GREEN_INSTALL_DIR=/opt/tools GREEN_VERSION=0.5.0 sh
+  | GREEN_INSTALL_DIR=/opt/tools GREEN_VERSION=0.6.0 sh
 ```
 
 [Read the installer](install.sh) first if you like. It is short.
@@ -68,6 +68,14 @@ curl -fsSL https://github.com/spekGod/project-green/releases/latest/download/ins
 To let an agent use it, add one line to its instructions:
 
 > Make 3D models with the command-line tool `green`. Run `green guide` first to learn the format.
+
+Or connect it over the Model Context Protocol, which saves an agent steps: each build sends the picture back with the report, and one part can be changed by its id without sending the model again. In Claude Code:
+
+```bash
+claude mcp add green -- green mcp
+```
+
+It has three tools, `guide`, `build` and `edit`, and reads and writes files from the folder it is started in.
 
 ## See it work
 

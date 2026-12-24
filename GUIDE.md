@@ -116,7 +116,7 @@ Targets are measured by their outer box before any cuts. An extrude or wall with
 
 **Surface finish.** `finish` next to `color`: "satin", "matte", "gloss", "metal" or "skin".
 
-**Fine detail.** Small parts get a finer grid by themselves. `"detail": 0.2` on a part asks for a 0.2 mm grid there; `"detail": "fine"` next to `parts` sets the whole model. A warning says when there was not enough room.
+**Fine detail.** Small parts get a finer grid by themselves. `"detail": 0.2` on a part asks for a 0.2 mm grid there; `"detail": "fine"` next to `parts` sets the whole model. When there is not enough room for it all, a warning names the parts that got too coarse a grid. Without that warning every part has enough.
 
 **Look closely.** `--view` chooses what to draw, and can be repeated: `--view front --view "30,15" --view "front on head" --view "right at 0,-10,40 size 25" --size 1000`. "30,15" is turned 30 degrees and seen from 15 above.
 
