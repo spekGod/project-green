@@ -1,17 +1,21 @@
-# Builds and tests green on every system for each pull request.
-# Pushing a tag such as v0.4.1 also publishes a release with the programs and the installer.
+# Builds and tests green on Linux and Windows for each pull request.
+# Pushing a tag such as v0.4.1 also prepares a draft release with the programs and the installer.
+# GitHub often has no Mac free, so .github/release-mac.sh adds the Mac programs and publishes it.
 name: Build
 
 on:
   pull_request:
   push:
     tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.event_name != 'release'
     name: ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -19,8 +23,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: aarch64-apple-darwin, os: macos-latest }
-          - { target: x86_64-apple-darwin, os: macos-15-intel }
           - { target: x86_64-unknown-linux-musl, os: ubuntu-latest }
           - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
           - { target: x86_64-pc-windows-msvc, os: windows-latest }
@@ -65,7 +67,8 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.ref_type == 'tag'
+    name: Draft release
+    if: github.event_name == 'push'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -80,22 +83,22 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Publish
+      - name: Prepare the draft
         run: |
           cp install.sh dist/
           cd dist
           sha256sum -- * > SHA256SUMS
           cat SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
             --title "green ${GITHUB_REF_NAME#v}" --generate-notes -- *
 
   installed:
     name: Install from the release (${{ matrix.os }})
-    needs: release
+    if: github.event_name == 'release'
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [macos-latest, ubuntu-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm]
     steps:
       - run: |
           curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/install.sh" | sh
