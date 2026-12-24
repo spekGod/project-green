@@ -6,7 +6,7 @@
 
 An agent describes a shape. `green` builds it, draws it, measures it, and says what is wrong.
 
-[![Release](https://img.shields.io/github/v/release/spekGod/project-green?color=2e9e5b)](https://github.com/spekGod/project-green/releases) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-2e9e5b)](LICENSE) ![Written in Rust](https://img.shields.io/badge/written_in-Rust-b7410e) ![Dependencies: none](https://img.shields.io/badge/dependencies-none-2e9e5b)
+[![Release](https://img.shields.io/github/v/release/spekGod/project-green?color=2e9e5b)](https://github.com/spekGod/project-green/releases) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-2e9e5b)](LICENSE) ![Written in Rust](https://img.shields.io/badge/written_in-Rust-b7410e) ![Dependencies: none](https://img.shields.io/badge/dependencies-none-2e9e5b) ![Size: 800 KB](https://img.shields.io/badge/size-800_KB-2e9e5b)
 
 [Install](#install) · [See it work](#see-it-work) · [Complex models](#complex-models) · [Features](#features) · [Results](#results) · [Guide for agents](GUIDE.md)
 
@@ -20,7 +20,7 @@ An agent describes a shape. `green` builds it, draws it, measures it, and says w
 
 AI agents can design objects, but the usual tools make them write long scripts, and then leave them guessing whether the result is right.
 
-`green` is one small program with no Python, no Blender and no graphics card. The agent writes JSON, which it already knows, and gets back facts it can act on.
+`green` is **one 800 KB file**, with no Python, no Blender and no graphics card. The agent writes JSON, which it already knows, and gets back facts it can act on.
 
 ## Install
 
@@ -30,7 +30,7 @@ On macOS or Linux:
 curl -fsSL https://github.com/spekGod/project-green/releases/latest/download/install.sh | sh
 ```
 
-This puts one file, `green`, in `~/.local/bin`, after checking the download against its published checksum. It needs no admin rights, and tells you if that folder is not on your path. Run it again to update, or delete the file to uninstall.
+This downloads about half a megabyte and puts one file, `green`, in `~/.local/bin`, after checking the download against its published checksum. It needs no admin rights, and tells you if that folder is not on your path. Run it again to update, or delete the file to uninstall.
 
 Then make something:
 
@@ -40,9 +40,11 @@ curl -fsSL https://raw.githubusercontent.com/spekGod/project-green/main/examples
 ```
 
 <details>
-<summary><b>Windows, other ways to install, and settings</b></summary>
+<summary><b>Windows, sizes, other ways to install, and settings</b></summary>
 
 **Windows:** download [green-x86_64-pc-windows-msvc.zip](https://github.com/spekGod/project-green/releases/latest/download/green-x86_64-pc-windows-msvc.zip) and put `green.exe` in a folder on your path.
+
+**Size:** 800 KB is the program for Macs with Apple silicon in version 0.4.1. The others are 750 KB (Windows), 913 KB (Intel Mac), 922 KB (Linux on ARM) and 1.1 MB (Linux on x86).
 
 **By hand:** the [latest release](https://github.com/spekGod/project-green/releases/latest) has a file for each system, and `SHA256SUMS` to check them with. The programs are not signed by Apple or Microsoft, so a copy downloaded with a browser may show a warning.
 
