@@ -320,6 +320,12 @@ fn every_example_builds_and_passes() {
     for f in std::fs::read_dir("examples").unwrap() {
         let p = f.unwrap().path();
         let b = build(&std::fs::read_to_string(&p).unwrap(), Some("draft")).ok().unwrap_or_else(|| panic!("{p:?} did not build"));
+        assert_eq!(open_edges(&b.mesh), 0, "{p:?}");
+        let flat = b.mesh.f.iter().filter(|f| {
+            let [x, y, z] = f.map(|i| b.mesh.v[i as usize].map(|x| x as f32));
+            x == y || y == z || z == x
+        });
+        assert_eq!(flat.count(), 0, "{p:?} has triangles without width");
         assert!(b.passed, "{p:?}: {}", J::obj(b.report).write());
     }
 }

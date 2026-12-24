@@ -97,7 +97,7 @@ To let an agent use it, add one line to its instructions:
 **3. It reports what it built** (shortened here):
 
 ```json
-{"ok": true, "size": [25.399, 25.4, 31], "volume_cm3": 4.914, "pieces": 1, "watertight": true,
+{"ok": true, "size": [25.399, 25.398, 31], "volume_cm3": 4.912, "pieces": 1, "watertight": true,
  "checks": [{"check": "pieces", "ok": true, "want": 1, "got": 1}]}
 ```
 

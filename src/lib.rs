@@ -118,7 +118,7 @@ pub fn build(text: &str, detail: Option<&str>) -> Result<Built, Vec<scene::Probl
         paint::split(raw, &owners, |p| field.owner(p).1.unwrap_or(export::PLAIN))
     };
     let tol = raw.cell.iter().map(|c| c * 0.05).collect();
-    let (mut mesh, color) = simplify::simplify(raw.mesh, &color, tol, |p| field.dist(p));
+    let (mut mesh, mut color) = simplify::simplify(raw.mesh, &color, tol, |p| field.dist(p));
     // Merging moves points a little; put them back on the true surface.
     parallel(mesh.v.chunks_mut(1024).collect(), |c| {
         for p in c {
@@ -131,6 +131,7 @@ pub fn build(text: &str, detail: Option<&str>) -> Result<Built, Vec<scene::Probl
             }
         }
     });
+    weld(&mut mesh, &mut color);
     let tint = if plain || !fades(parts) {
         color.iter().map(|c| [*c; 3]).collect()
     } else {
@@ -216,6 +217,7 @@ fn worst_miss(field: &Field, m: &Mesh) -> f64 {
 
 /// Edges that are not matched by the same edge running the other way.
 pub fn open_edges(m: &Mesh) -> usize {
+    // Going both ways along an edge the same number of times means it is closed.
     let mut e: Vec<(u32, u32, i32)> = Vec::with_capacity(m.f.len() * 3);
     for f in &m.f {
         for k in 0..3 {
@@ -225,6 +227,46 @@ pub fn open_edges(m: &Mesh) -> usize {
     }
     e.sort_unstable();
     e.chunk_by(|x, y| (x.0, x.1) == (y.0, y.1)).filter(|c| c.iter().map(|x| x.2).sum::<i32>() != 0).count()
+}
+
+/// Files store points less exactly than they are worked out. Neighbours that would be written as the
+/// same point become one, so no triangle has a side of no length.
+fn weld(m: &mut Mesh, color: &mut Vec<u32>) {
+    let place = |i: u32| m.v[i as usize].map(|x| x as f32);
+    let mut to: Vec<u32> = (0..m.v.len() as u32).collect();
+    let mut found = false;
+    for f in &m.f {
+        for k in 0..3 {
+            let (mut a, mut b) = (f[k], f[(k + 1) % 3]);
+            if place(a) != place(b) {
+                continue;
+            }
+            while to[a as usize] != a {
+                a = to[a as usize];
+            }
+            while to[b as usize] != b {
+                b = to[b as usize];
+            }
+            to[a.max(b) as usize] = a.min(b);
+            found = true;
+        }
+    }
+    if !found {
+        return;
+    }
+    // Each point leads to a lower one, so one pass from the lowest up settles them all.
+    for i in 0..to.len() {
+        to[i] = to[to[i] as usize];
+    }
+    let (mut f, mut c) = (vec![], vec![]);
+    for (t, col) in m.f.iter().zip(color.iter()) {
+        let t = t.map(|x| to[x as usize]);
+        if t[0] != t[1] && t[1] != t[2] && t[2] != t[0] {
+            f.push(t);
+            c.push(*col);
+        }
+    }
+    (m.f, *color) = (f, c);
 }
 
 /// Warn about parts that leave no mark on the finished surface.
