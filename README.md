@@ -8,7 +8,7 @@ An agent describes a shape. `green` builds it, draws it, measures it, and says w
 
 [![Release](https://img.shields.io/github/v/release/spekGod/project-green?color=2e9e5b)](https://github.com/spekGod/project-green/releases) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-2e9e5b)](LICENSE) ![Written in Rust](https://img.shields.io/badge/written_in-Rust-b7410e) ![Dependencies: none](https://img.shields.io/badge/dependencies-none-2e9e5b)
 
-[Install](#install) · [See it work](#see-it-work) · [Features](#features) · [Results](#results) · [Guide for agents](GUIDE.md)
+[Install](#install) · [See it work](#see-it-work) · [Complex models](#complex-models) · [Features](#features) · [Results](#results) · [Guide for agents](GUIDE.md)
 
 <img src="assets/examples.png" alt="Eight models made with green: a robot, a thumbscrew with a spring, a spiral staircase, a mug, a sign, an enclosure, a vase and a stool" width="100%">
 
@@ -120,6 +120,37 @@ $ green measure examples/thumbscrew.json "a=0 z=20"
 
 Going outward at a height of 20 mm, there is screw up to 4.3 mm, then a gap, then the spring's wire from 7.3 to 8.7 mm.
 
+## Complex models
+
+An AI agent was given one picture of a hiker, seen from the front, side and back, and used only `green` to model it. It took **7 minutes 10 seconds** from the request to this finished, watertight figure.
+
+<img src="assets/hiker.png" alt="One model of a hiker from five angles, with an orange and cream jacket, two small bags, cargo trousers and laced boots" width="100%">
+
+A decorated Christmas tree with a toy train, and a camera with a zoom lens and a picture on its screen:
+
+<img src="assets/christmas_tree.png" alt="A Christmas tree with baubles, bells, garland and presents, circled by a toy train, from two sides and from above" width="100%">
+
+<img src="assets/dslr_camera.png" alt="A DSLR camera from the front and the back, with lettering on the lens, dials, buttons and a Christmas tree on the screen" width="100%">
+
+| | [Hiker](examples/hiker.json) | [Christmas tree](examples/christmas_tree.json) | [Camera](examples/dslr_camera.json) |
+|---|--:|--:|--:|
+| Lines of JSON | 208 | 175 | 143 |
+| Shapes written | 163 | 130 | 114 |
+| Shapes after repeats and mirrors | 301 | 828 | 423 |
+| Triangles | 184,362 | 377,148 | 165,026 |
+| Separate pieces | 1 | 1 | 1 |
+| Time to build | **6.1 s** | **5.8 s** | **6.7 s** |
+
+<details>
+<summary><b>How this was timed</b></summary>
+
+- **Building** is the whole `green build` command, writing a GLB and a picture. It is the middle of five runs with green 0.4.1 on an Apple M3 with 8 GB of memory, in normal use. The slowest runs took 7.0, 6.9 and 7.5 seconds.
+- **Making the hiker** is one try by Claude Opus 5.6, from the logged time of the request to the end of the last build. It includes reading the picture, writing the JSON, five full builds, close-ups to check details, and a short interruption. The agent had already made the other two models, so it knew the format.
+- **The tree and the camera** were made side by side, with some checks in Blender, so there is no fair time for making them.
+- The pictures come from `green`'s own renderer, set to draw larger and from other angles than `--png` does.
+
+</details>
+
 ## Features
 
 | Feature | What you get |
@@ -191,7 +222,7 @@ To work on the code, clone the repository and run `cargo build --release` and `c
 ## Limits
 
 - Surfaces are close approximations, not exact CAD geometry, and there is no STEP output.
-- Very thin details on a large model can be lost. The report warns when that is likely.
+- Very thin details on a large model can be lost. The report warns when that is likely. Detail is capped, so `--detail fine` does not sharpen models as large as the Christmas tree, which shows nothing finer than about 0.7 mm.
 - Text comes in one built-in font. There are no textures and no animation.
 - The benchmark was only run on macOS. The tests run on macOS, Linux and Windows.
 
