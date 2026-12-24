@@ -21,7 +21,7 @@ fn parts(text: &str) -> Vec<shape::Part> {
     scene::read(&j).unwrap_or_else(|e| panic!("{text}: {} {}", e[0].path, e[0].msg)).parts
 }
 
-const NEW: [&str; 11] = [
+const NEW: [&str; 26] = [
     r#"{"shape":"coil","ring":10,"d":2,"pitch":5,"turns":6}"#,
     r#"{"shape":"coil","ring":10,"r":2,"pitch":30,"turns":0.7,"left":true}"#,
     r#"{"shape":"coil","ring":6,"r":1,"pitch":60,"turns":1.5}"#,
@@ -33,6 +33,21 @@ const NEW: [&str; 11] = [
     r#"{"shape":"tube","flat":true,"r":4,"points":[[0,0,0],[0,0,30,12],[30,0,30]]}"#,
     r#"{"shape":"tube","flat":true,"smooth":true,"r":4,"points":[[0,0,0],[0,5,20],[20,0,30]]}"#,
     r#"{"shape":"box","size":[30,20,10],"corners":6,"round":2}"#,
+    r#"{"shape":"loft","sections":[[0,0,0,12,8],[2,1,10,8,6],[0,3,22,14,5],[-3,0,30,4]]}"#,
+    r#"{"shape":"loft","flat":true,"straight":true,"square":1,"sections":[[0,0,0,12,8],[0,0,20,3,6]]}"#,
+    r#"{"shape":"loft","sections":[{"at":[0,0,0],"size":[10,4]},{"at":[10,0,2],"size":[6,3],"turn":60,"square":0.6},{"at":[20,4,0],"size":[2,2]}]}"#,
+    r#"{"shape":"loft","level":true,"sections":[[0,-9,0,5,5],[0,-6,2,10,12],[0,-3,8,14,16],[0,0,14,8,9]]}"#,
+    r#"{"shape":"strap","points":[[0,0,0],[10,4,6],[20,0,10]],"smooth":true,"width":5,"thick":1.2}"#,
+    r#"{"shape":"strap","closed":true,"points":[[-10,-8,0],[10,-8,2],[10,8,0],[-10,8,2]],"width":4,"thick":1}"#,
+    r#"{"shape":"sphere","r":10,"scale":[1.6,0.5,1]}"#,
+    r#"{"shape":"capsule","r":6,"h":30,"relief":{"kind":"folds","size":6,"depth":2}}"#,
+    r#"{"shape":"capsule","r":6,"h":30,"relief":{"kind":"folds","size":4,"depth":1.5,"along":[1,0,1],"near":[[4,0,6,7],[0,0,-8,5]]}}"#,
+    r#"{"shape":"sphere","r":9,"relief":{"kind":"strands","size":2,"depth":1}}"#,
+    r#"{"shape":"sphere","r":9,"relief":{"kind":"rough","size":3,"depth":2,"seed":4}}"#,
+    r#"{"shape":"sphere","r":9,"relief":{"kind":"ribs","size":2,"depth":1}}"#,
+    r#"{"shape":"sphere","r":9,"relief":[{"kind":"weave","size":2,"depth":1},{"kind":"rough","size":8,"depth":1}]}"#,
+    r#"{"shape":"sphere","r":10},{"op":"panel","shape":"box","size":[8,40,8],"raise":0.8,"blend":0.5},{"op":"panel","shape":"cylinder","r":2,"h":40,"raise":-1}"#,
+    r#"{"shape":"capsule","r":6,"h":30},{"shape":"strap","hug":true,"closed":true,"points":[[-8,-8,-4],[8,-8,4],[8,8,4],[-8,8,-4]],"width":3,"thick":1}"#,
 ];
 
 #[test]
@@ -79,6 +94,13 @@ fn skipping_far_parts_changes_nothing() {
            {"parts":[{"shape":"box","size":[8,8,8]},{"op":"cut","shape":"cylinder","r":2,"h":"through","blend":1}],"repeat":{"ring":5,"r":22},"color":"red"},
            {"shape":"box","size":[14,5,2],"at":[9,0,-20],"repeat":{"ring":14,"turn":50,"rise":3}},
            {"op":"cut","shape":"torus","ring":12,"r":2,"blend":2},{"op":"keep","shape":"sphere","r":25}"#,
+        // Relief, scale, panels, paint, straps and scattered copies.
+        r#"{"shape":"loft","sections":[[0,0,-20,18,12],[1,0,0,12,9],[0,2,20,16,14]],"color":"blue","relief":{"kind":"folds","size":6,"depth":1.5}},
+           {"op":"panel","shape":"box","size":[7,30,9],"at":[0,-8,2],"raise":0.7,"color":"red"},{"op":"panel","shape":"box","size":[1,30,30],"raise":-0.6},
+           {"op":"paint","shape":"sphere","r":7,"at":[8,0,10],"soft":3,"color":"white"},
+           {"op":"paint","shape":"sphere","r":0.8,"at":[0,-6,-8],"color":"brown","repeat":{"scatter":25,"size":[12,8,10]}},
+           {"parts":[{"shape":"box","size":[6,4,8],"round":1,"color":"green"},{"op":"panel","shape":"box","size":[4,9,3],"raise":0.5,"color":"black"}],"scale":[1.5,1,0.7],"rotate":[0,20,0],"at":[13,0,0],"mirror":"x"},
+           {"shape":"strap","points":[[-12,-9,-10],[12,-9,12]],"hug":true,"width":3,"thick":1,"color":"orange"}"#,
     ];
     for text in models {
         let p = parts(text);
@@ -91,7 +113,7 @@ fn skipping_far_parts_changes_nothing() {
             assert_eq!(want < 0.0, got < 0.0, "{q:?}: {got}, expected {want}");
             if want.abs() < 0.3 {
                 assert!((want - got).abs() < 1e-9, "{q:?}: {got}, expected {want}");
-                assert_eq!(f.owner(q), shape::owner(p.iter().enumerate(), q), "{q:?}");
+                assert_eq!(f.owner(q), shape::owner(&p, q), "{q:?}");
             }
         }
     }

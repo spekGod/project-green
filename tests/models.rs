@@ -296,7 +296,7 @@ fn exports_are_well_formed() {
     let b = make(r#"{"shape":"box","size":[20,20,10],"color":"red"},{"shape":"sphere","r":7,"at":[0,0,6],"color":"blue"}"#);
     let stl = export::stl(&b.mesh);
     assert_eq!(stl.len(), 84 + 50 * b.mesh.f.len());
-    let glb = export::glb(&b.mesh, &b.color);
+    let glb = export::glb(&b.mesh, &b.tint);
     let word = |i: usize| u32::from_le_bytes(glb[i..i + 4].try_into().unwrap()) as usize;
     assert_eq!(&glb[..4], b"glTF");
     assert_eq!(word(8), glb.len());

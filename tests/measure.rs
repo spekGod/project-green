@@ -177,7 +177,7 @@ fn measurements_agree_with_the_built_model() {
         }
         let text = std::fs::read_to_string(&path).unwrap();
         let b = build(&text, None).ok().unwrap();
-        let grid = b.report.iter().find(|r| r.0 == "grid_mm").unwrap().1.num().unwrap();
+        let grid = b.report.iter().find(|r| r.0 == "grid_mm").unwrap().1.arr().unwrap()[0].num().unwrap();
         let mut seed = 7u64;
         let mut chance = || {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
