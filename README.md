@@ -6,7 +6,7 @@
 
 An agent describes a shape. `green` builds it, draws it, measures it, and says what is wrong.
 
-[![Release](https://img.shields.io/github/v/release/spekGod/project-green?color=2e9e5b)](https://github.com/spekGod/project-green/releases) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-2e9e5b)](LICENSE) ![Written in Rust](https://img.shields.io/badge/written_in-Rust-b7410e) ![Dependencies: none](https://img.shields.io/badge/dependencies-none-2e9e5b) ![Size: 800 KB](https://img.shields.io/badge/size-800_KB-2e9e5b)
+[![Release](https://img.shields.io/github/v/release/spekGod/project-green?color=2e9e5b)](https://github.com/spekGod/project-green/releases) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-2e9e5b)](LICENSE) ![Written in Rust](https://img.shields.io/badge/written_in-Rust-b7410e) ![Dependencies: none](https://img.shields.io/badge/dependencies-none-2e9e5b) ![Size: 1.1 MB](https://img.shields.io/badge/size-1.1_MB-2e9e5b)
 
 [Install](#install) · [See it work](#see-it-work) · [Complex models](#complex-models) · [Features](#features) · [Results](#results) · [Guide for agents](GUIDE.md)
 
@@ -20,7 +20,7 @@ An agent describes a shape. `green` builds it, draws it, measures it, and says w
 
 AI agents can design objects, but the usual tools make them write long scripts, and then leave them guessing whether the result is right.
 
-`green` is **one 800 KB file**, with no Python, no Blender and no graphics card. The agent writes JSON, which it already knows, and gets back facts it can act on.
+`green` is **one 1.1 MB file**, with no Python, no Blender and no graphics card. The agent writes JSON, which it already knows, and gets back facts it can act on.
 
 ## Install
 
@@ -30,7 +30,7 @@ On macOS or Linux:
 curl -fsSL https://github.com/spekGod/project-green/releases/latest/download/install.sh | sh
 ```
 
-This downloads about half a megabyte and puts one file, `green`, in `~/.local/bin`, after checking the download against its published checksum. It needs no admin rights, and tells you if that folder is not on your path. Run it again to update, or delete the file to uninstall.
+This downloads less than a megabyte and puts one file, `green`, in `~/.local/bin`, after checking the download against its published checksum. It needs no admin rights, and tells you if that folder is not on your path. Run it again to update, or delete the file to uninstall.
 
 Then make something:
 
@@ -44,7 +44,7 @@ curl -fsSL https://raw.githubusercontent.com/spekGod/project-green/main/examples
 
 **Windows:** download [green-x86_64-pc-windows-msvc.zip](https://github.com/spekGod/project-green/releases/latest/download/green-x86_64-pc-windows-msvc.zip) and put `green.exe` in a folder on your path.
 
-**Size:** 800 KB is the program for Macs with Apple silicon in version 0.4.1. The others are 750 KB (Windows), 913 KB (Intel Mac), 922 KB (Linux on ARM) and 1.1 MB (Linux on x86).
+**Size:** 1.1 MB is the program for Macs with Apple silicon in version 0.5.0. The others are 1.2 MB (Windows), 1.3 MB (Intel Mac), 1.2 MB (Linux on ARM) and 1.6 MB (Linux on x86).
 
 **By hand:** the [latest release](https://github.com/spekGod/project-green/releases/latest) has a file for each system, and `SHA256SUMS` to check them with. The programs are not signed by Apple or Microsoft, so a copy downloaded with a browser may show a warning.
 
@@ -58,7 +58,7 @@ cargo install --git https://github.com/spekGod/project-green
 
 ```bash
 curl -fsSL https://github.com/spekGod/project-green/releases/latest/download/install.sh \
-  | GREEN_INSTALL_DIR=/opt/tools GREEN_VERSION=0.4.1 sh
+  | GREEN_INSTALL_DIR=/opt/tools GREEN_VERSION=0.5.0 sh
 ```
 
 [Read the installer](install.sh) first if you like. It is short.
@@ -97,7 +97,7 @@ To let an agent use it, add one line to its instructions:
 **3. It reports what it built** (shortened here):
 
 ```json
-{"ok": true, "size": [25.399, 25.4, 31], "volume_cm3": 4.914, "pieces": 1, "watertight": true,
+{"ok": true, "size": [25.399, 25.398, 31], "volume_cm3": 4.912, "pieces": 1, "watertight": true,
  "checks": [{"check": "pieces", "ok": true, "want": 1, "got": 1}]}
 ```
 
@@ -124,9 +124,11 @@ Going outward at a height of 20 mm, there is screw up to 4.3 mm, then a gap, the
 
 ## Complex models
 
-An AI agent was given one picture of a hiker, seen from the front, side and back, and used only `green` to model it. It took **7 minutes 10 seconds** from the request to this finished, watertight figure.
+An AI agent was given one picture of a hiker, seen from the front, side and back, and used only `green` to model it. The result is one watertight figure, from the folds in the sleeves down to the stitches on the pockets.
 
-<img src="assets/hiker.png" alt="One model of a hiker from five angles, with an orange and cream jacket, two small bags, cargo trousers and laced boots" width="100%">
+<img src="assets/hiker.png" alt="One model of a hiker from the front, side, back and at an angle, with a close-up of the face. An orange and cream jacket with folds and zips, two small bags, cargo trousers and laced boots" width="100%">
+
+`green compare` measured it against the picture along the way. The outlines overlap by **92%**, up from 86% for the agent's first version, which was made before `green` had tapered shapes, cloth folds and fitted panels.
 
 A decorated Christmas tree with a toy train, and a camera with a zoom lens and a picture on its screen:
 
@@ -136,20 +138,22 @@ A decorated Christmas tree with a toy train, and a camera with a zoom lens and a
 
 | | [Hiker](examples/hiker.json) | [Christmas tree](examples/christmas_tree.json) | [Camera](examples/dslr_camera.json) |
 |---|--:|--:|--:|
-| Lines of JSON | 208 | 175 | 143 |
-| Shapes written | 163 | 130 | 114 |
-| Shapes after repeats and mirrors | 301 | 828 | 423 |
-| Triangles | 184,362 | 377,148 | 165,026 |
+| Lines of JSON | 186 | 175 | 143 |
+| Shapes written | 141 | 130 | 114 |
+| Shapes after repeats and mirrors | 310 | 828 | 423 |
+| Triangles | 287,114 | 471,922 | 188,836 |
 | Separate pieces | 1 | 1 | 1 |
-| Time to build | **6.1 s** | **5.8 s** | **6.7 s** |
+| Detail | fine | normal | normal |
+| Time to build | **25.5 s** | **4.1 s** | **3.2 s** |
 
 <details>
 <summary><b>How this was timed</b></summary>
 
-- **Building** is the whole `green build` command, writing a GLB and a picture. It is the middle of five runs with green 0.4.1 on an Apple M3 with 8 GB of memory, in normal use. The slowest runs took 7.0, 6.9 and 7.5 seconds.
-- **Making the hiker** is one try by Claude Opus 5.6, from the logged time of the request to the end of the last build. It includes reading the picture, writing the JSON, five full builds, close-ups to check details, and a short interruption. The agent had already made the other two models, so it knew the format.
-- **The tree and the camera** were made side by side, with some checks in Blender, so there is no fair time for making them.
-- The pictures come from `green`'s own renderer, set to draw larger and from other angles than `--png` does.
+- **Building** is the whole `green build` command, writing a GLB and a picture. It is the middle of five runs with green 0.5.0 on an Apple M3 with 8 GB of memory, in normal use. The slowest runs took 27.8, 4.3 and 3.6 seconds. At draft detail the hiker takes about 10 seconds.
+- **Making the hiker** has no fair time. Claude Opus 5.6 made it while also improving `green` itself. Its simpler first version took 7 minutes 10 seconds from the request to the last build.
+- **The overlap** is the shared area of the two outlines divided by their combined area, averaged over the front, side and back. It says nothing about faces, folds or colours.
+- **The tree and the camera** were made side by side, with some checks in Blender, so there is no fair time for making them either.
+- The pictures come from `green`'s own renderer.
 
 </details>
 
@@ -158,13 +162,18 @@ A decorated Christmas tree with a toy train, and a camera with a zoom lens and a
 | Feature | What you get |
 |---|---|
 | **Ready-made shapes** | Boxes, cylinders, gears, threads, springs, text, walls, tubes, free outlines and more |
+| **Soft shapes** | Tapered limbs and bodies, straps and cords that lie on a surface, cloth folds, hair and texture |
+| **Fitted details** | Pockets, patches and seams that follow the surface under them |
+| **Reusable parts** | Describe a buckle once, then place it anywhere at any size |
 | **Combine** | Add, cut, keep, hollow out, round edges, and blend parts smoothly into each other |
 | **Place by relationship** | `"on": "knob"` instead of working out coordinates |
 | **Patterns** | Rings, grids, mirrors and climbing spirals |
 | **Formulas** | Any number can be a sum, such as `"40 - 2 * wall"` |
 | **Checks** | Size, volume, loose pieces, thinnest wall, watertight or not |
 | **Measuring** | Ask where there is material along a line, round a circle or across a slice |
-| **Output** | STL for 3D printing, GLB with colours, and a PNG with six views |
+| **Compare with a picture** | Where the model is wider or narrower than a photo, at every height |
+| **Detail where it matters** | Small parts get a finer grid by themselves, and the report says when there was not enough room |
+| **Output** | STL for 3D printing, GLB with colours and materials, and pictures from any side or close up |
 
 The [guide](GUIDE.md) covers all of it on one page. `green guide` prints the same text.
 
@@ -208,12 +217,15 @@ Each shape is a formula for the distance to its surface, which makes cutting, ro
 | `src/scene.rs` | reads the JSON, places parts, reports mistakes |
 | `src/formula.rs` | sums and named values |
 | `src/path.rs`, `src/font.rs` | arcs, rounded corners, gear teeth and letters |
+| `src/loft.rs`, `src/relief.rs` | tapered shapes and straps, cloth folds and texture |
 | `src/shape.rs` | the shapes and how they combine |
 | `src/field.rs` | skips parts too far away to matter |
-| `src/mesh.rs` | turns shapes into triangles |
+| `src/mesh.rs` | turns shapes into triangles, with smaller cells where needed |
+| `src/paint.rs` | colours the triangles, with crisp lines between colours |
 | `src/simplify.rs` | removes unneeded triangles |
 | `src/lib.rs` | measures and checks the result |
 | `src/measure.rs` | answers where there is material |
+| `src/picture.rs`, `src/compare.rs` | reads a picture and measures the model against it |
 | `src/render.rs`, `src/export.rs` | pictures, STL and GLB |
 | `.github/workflows/release.yml` | builds and tests each system, and publishes releases |
 
@@ -224,8 +236,9 @@ To work on the code, clone the repository and run `cargo build --release` and `c
 ## Limits
 
 - Surfaces are close approximations, not exact CAD geometry, and there is no STEP output.
-- Very thin details on a large model can be lost. The report warns when that is likely. Detail is capped, so `--detail fine` does not sharpen models as large as the Christmas tree, which shows nothing finer than about 0.7 mm.
-- Text comes in one built-in font. There are no textures and no animation.
+- The total amount of detail is capped. When a model asks for more, its smallest features become rougher and the report says by how much.
+- Figures are stylised. `compare` helps with proportions, but a face or a hand still takes several tries, and will not pass for a photo.
+- Text comes in one built-in font. There are no image textures and no animation.
 - The benchmark was only run on macOS. The tests run on macOS, Linux and Windows.
 
 ## Licence

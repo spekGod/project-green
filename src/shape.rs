@@ -1,7 +1,9 @@
 //! Shapes as signed distance functions: negative inside, positive outside.
 //! No function here ever overstates the distance to the surface, which the mesher relies on.
 
+use crate::loft::Skin;
 use crate::math::*;
+use crate::relief::Relief;
 use std::f64::consts::TAU;
 
 pub type P2 = [f64; 2];
@@ -24,6 +26,7 @@ pub enum Solid {
     Wall { lines: Vec<Chain<2>>, w: f64, hh: f64, rd: f64 },
     Thread(Thread),
     Coil(Coil),
+    Loft(Skin),
     Group(Vec<Part>),
 }
 
@@ -32,6 +35,8 @@ pub enum Op {
     Add,
     Cut,
     Keep,
+    /// Raises, sinks or only colours the surface of everything before it, inside this shape.
+    Panel,
 }
 
 pub struct Hollow {
@@ -46,9 +51,20 @@ pub struct Part {
     pub id: String,
     pub op: Op,
     pub blend: f64,
+    /// For a panel: how far it stands out. Below 0 it is sunk in, and 0 only colours.
+    pub raise: f64,
+    /// A colour. The top byte is the finish.
     pub color: Option<u32>,
+    /// The colour fades in over this many mm from the shape's edge.
+    pub soft: f64,
     pub solid: Solid,
     pub hollow: Option<Hollow>,
+    pub scale: V,
+    pub relief: Vec<Relief>,
+    /// The grid size that shows this part well.
+    pub fine: f64,
+    /// A smaller grid than this shows nothing more.
+    pub enough: f64,
     pub at: Vec<Xf>,
     /// Bounding box in the shape's own space: its centre and half its size.
     pub bbox: (V, V),
@@ -275,6 +291,7 @@ impl Solid {
             }
             Solid::Thread(t) => t.dist(p),
             Solid::Coil(c) => c.dist(p),
+            Solid::Loft(s) => s.dist(p),
             Solid::Group(parts) => dist(parts, p),
         }
     }
@@ -310,6 +327,7 @@ impl Solid {
             }
             Solid::Thread(t) => flat * t.outer + d[2].abs() * t.hh,
             Solid::Coil(c) => flat * c.ring + d[2].abs() * c.half() + c.r,
+            Solid::Loft(s) => s.reach(d),
             Solid::Group(parts) => reach(parts, d),
         }
     }
@@ -323,7 +341,7 @@ fn top(it: impl Iterator<Item = f64>) -> f64 {
 pub fn reach(parts: &[Part], d: V) -> f64 {
     parts.iter().fold(f64::NEG_INFINITY, |m, p| match p.op {
         Op::Add => m.max(p.reach(d)),
-        Op::Cut => m,
+        Op::Cut | Op::Panel => m,
         Op::Keep => m.min(p.reach(d)),
     })
 }
@@ -338,6 +356,56 @@ impl Part {
 
     /// Distance in the shape's own space.
     pub fn own(&self, p: V) -> f64 {
+        self.finish(self.plain(self.enter(p)), p)
+    }
+
+    /// From the part's space to the space its shape is described in.
+    pub fn enter(&self, p: V) -> V {
+        if self.scale == [1.0; 3] { p } else { [p[0] / self.scale[0], p[1] / self.scale[1], p[2] / self.scale[2]] }
+    }
+
+    pub fn squeeze(&self) -> f64 {
+        self.scale[0].min(self.scale[1]).min(self.scale[2])
+    }
+
+    /// Turn the plain shape's distance into this part's, adding its scale and relief.
+    pub fn finish(&self, d: f64, p: V) -> f64 {
+        let mut d = d * self.squeeze();
+        if !self.relief.is_empty() {
+            let (mut up, mut steep, mut most) = (0.0, 1.0, 0.0);
+            for r in &self.relief {
+                up += r.height(p);
+                steep += r.slope();
+                most += r.amp;
+            }
+            // Away from the surface the plain shape says more than the relief does.
+            d = ((d - up) / steep).clamp(d - most, d + most);
+        }
+        d
+    }
+
+    /// The grid this part asks for, when everything is to be `factor` times as coarse as usual.
+    pub fn grid(&self, factor: f64) -> f64 {
+        // When room is short, steps and lines on the surface become rough before solid parts, which
+        // would fall to pieces.
+        let factor = if self.op == Op::Panel || factor < 1.5 { factor } else { (factor / 4.0).max(1.5) };
+        (self.fine * factor).max(self.enough)
+    }
+
+    /// How much the distance grows per mm close to the surface, which relief makes smaller.
+    pub fn ease(&self) -> f64 {
+        let inner = if let Solid::Group(parts) = &self.solid { ease(parts) } else { 1.0 };
+        inner / (1.0 + self.relief.iter().map(|r| r.slope()).sum::<f64>())
+    }
+
+    /// How far outside its plain shape a part can stand.
+    pub fn swell(&self) -> f64 {
+        let own: f64 = self.relief.iter().map(|r| r.amp).sum();
+        let inner = if let Solid::Group(parts) = &self.solid { swell(parts) } else { 0.0 };
+        own + inner * self.scale[0].max(self.scale[1]).max(self.scale[2])
+    }
+
+    fn plain(&self, p: V) -> f64 {
         let Some(h) = &self.hollow else { return self.solid.dist(p) };
         let mut q = p;
         let mut beyond = f64::NEG_INFINITY;
@@ -375,21 +443,33 @@ impl Part {
     }
 
     pub fn reach(&self, d: V) -> f64 {
-        top(self.at.iter().map(|x| dot(x.t, d) + self.solid.reach(x.unrot(d))))
+        top(self.at.iter().map(|x| {
+            let e = x.unrot(d);
+            let e = [0, 1, 2].map(|i| e[i] * self.scale[i]);
+            dot(x.t, d) + self.solid.reach(unit(e)) * len(e)
+        }))
     }
 
     pub fn set_box(&mut self) {
         for i in 0..3 {
-            let (hi, lo) = (self.solid.reach(axis(i, 1.0)), -self.solid.reach(axis(i, -1.0)));
+            let k = self.scale[i];
+            let (hi, lo) = (k * self.solid.reach(axis(i, 1.0)), -k * self.solid.reach(axis(i, -1.0)));
             self.bbox.0[i] = (hi + lo) / 2.0;
             self.bbox.1[i] = (hi - lo) / 2.0 + 1e-6;
         }
-        // Blends inside a group bulge a little.
-        if let Solid::Group(parts) = &self.solid {
-            let bulge = parts.iter().map(|p| p.blend / 2.0).fold(0.0, f64::max);
-            self.bbox.1 = self.bbox.1.map(|h| h + bulge);
-        }
+        let bulge = self.swell();
+        self.bbox.1 = self.bbox.1.map(|h| h + bulge);
     }
+}
+
+pub fn ease(parts: &[Part]) -> f64 {
+    parts.iter().filter(|p| p.op == Op::Add).map(|p| p.ease()).fold(1.0, f64::min)
+}
+
+/// How far outside their reach these parts can stand, from blends, relief and raised panels.
+pub fn swell(parts: &[Part]) -> f64 {
+    let most = parts.iter().map(|p| p.blend / 2.0 + if p.op == Op::Add { p.swell() } else { 0.0 }).fold(0.0, f64::max);
+    most + parts.iter().filter(|p| p.op == Op::Panel).map(|p| p.raise.max(0.0)).sum::<f64>() / ease(parts)
 }
 
 /// Smooth minimum. Only changes the result where the two values are within `k`.
@@ -399,11 +479,15 @@ fn soft(a: f64, b: f64, k: f64) -> f64 {
 }
 
 /// Combine the distance so far, `d`, with the next part's, `e`.
-pub fn join(op: Op, k: f64, d: f64, e: f64) -> f64 {
-    match op {
+pub fn join(s: &Part, d: f64, e: f64) -> f64 {
+    let k = s.blend;
+    match s.op {
         Op::Add => soft(d, e, k),
         Op::Cut => -soft(-d, e, k),
         Op::Keep => -soft(-d, -e, k),
+        Op::Panel if s.raise > 0.0 => d.min(-soft(s.raise - d, -e, k)),
+        Op::Panel if s.raise < 0.0 => d.max(soft(d - s.raise, -e, k)),
+        Op::Panel => d,
     }
 }
 
@@ -415,9 +499,12 @@ pub fn combine<'a>(items: impl Iterator<Item = (&'a Part, impl Fn(f64) -> Option
             Op::Add => d + s.blend,
             Op::Cut => s.blend - d,
             Op::Keep => f64::INFINITY,
+            Op::Panel if s.raise > 0.0 => d,
+            Op::Panel if s.raise < 0.0 => -d,
+            Op::Panel => continue,
         };
         if let Some(e) = near(limit) {
-            d = join(s.op, s.blend, d, e);
+            d = join(s, d, e);
         }
     }
     d
@@ -427,26 +514,50 @@ pub fn dist(parts: &[Part], p: V) -> f64 {
     combine(parts.iter().map(|s| (s, move |limit: f64| s.near(p, limit))))
 }
 
-/// Which part makes the surface at `p`: its index and colour.
-pub fn owner<'a>(parts: impl Iterator<Item = (usize, &'a Part)>, p: V) -> (usize, Option<u32>) {
+/// Which part makes the surface at a place: its index and colour. For each part, `near` gives its
+/// distance if that is below a limit, and `color` its colour there.
+pub fn whose<'a, N, C>(parts: impl Iterator<Item = (usize, &'a Part, N, C)>) -> (usize, Option<u32>)
+where
+    N: Fn(f64) -> Option<f64>,
+    C: Fn() -> Option<u32>,
+{
     let (mut d, mut who, mut color) = (f64::INFINITY, 0, None);
-    for (i, s) in parts {
-        let e = s.dist(p);
+    for (i, s, near, paint) in parts {
+        let limit = match s.op {
+            Op::Add => d,
+            Op::Cut => -d,
+            Op::Panel if s.raise > 0.0 => d,
+            Op::Panel if s.raise == 0.0 => 1e-9,
+            _ => f64::INFINITY,
+        };
+        let Some(e) = near(limit) else { continue };
         match s.op {
-            Op::Add if e < d => {
+            Op::Add => {
                 d = e;
                 who = i;
-                color = s.color.or_else(|| s.inner_color(p));
+                color = paint();
             }
-            Op::Cut if -e > d => {
+            Op::Cut => {
                 d = -e;
                 color = s.color.or(color);
             }
             Op::Keep => d = d.max(e),
-            _ => {}
+            Op::Panel => {
+                if s.raise > 0.0 || e <= 1e-9 {
+                    if let Some(c) = paint() {
+                        let t = if s.soft > 0.0 { (-e / s.soft).clamp(0.0, 1.0) } else { 1.0 };
+                        color = Some(blend_color(color.unwrap_or(crate::export::PLAIN), c, t * t * (3.0 - 2.0 * t)));
+                    }
+                }
+                d = join(s, d, e);
+            }
         }
     }
     (who, color)
+}
+
+pub fn owner(parts: &[Part], p: V) -> (usize, Option<u32>) {
+    whose(parts.iter().enumerate().map(|(i, s)| (i, s, move |limit| s.near(p, limit), move || s.color.or_else(|| s.inner_color(p)))))
 }
 
 impl Part {
@@ -454,8 +565,17 @@ impl Part {
         let Solid::Group(parts) = &self.solid else { return None };
         let local = self.at.iter().map(|x| x.unrot(sub(p, x.t)));
         let q = local.min_by(|a, b| self.own(*a).total_cmp(&self.own(*b)))?;
-        owner(parts.iter().enumerate(), q).1
+        owner(parts, self.enter(q)).1
     }
+}
+
+/// `t` of the way from one colour to the other. The finish switches half way.
+fn blend_color(a: u32, b: u32, t: f64) -> u32 {
+    if t >= 1.0 {
+        return b;
+    }
+    let part = |s: u32| ((a >> s & 255) as f64 * (1.0 - t) + (b >> s & 255) as f64 * t).round() as u32;
+    (if t < 0.5 { a } else { b }) & 0xff00_0000 | part(16) << 16 | part(8) << 8 | part(0)
 }
 
 /// Move every edge of an outline inwards by `rd`. None if the outline is too small for that.

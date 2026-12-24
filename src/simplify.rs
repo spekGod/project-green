@@ -2,7 +2,7 @@
 //! Edges collapse cheapest first, and only while the surface moves less than `tol`.
 
 use crate::math::*;
-use crate::mesh::Mesh;
+use crate::mesh::{parallel, Mesh};
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
@@ -56,8 +56,10 @@ struct Work {
     around: Vec<Vec<u32>>,
     stamp: Vec<u32>,
     heap: BinaryHeap<Move>,
-    tol: f64,
+    tol: Vec<f64>,
     fixed: Vec<bool>,
+    /// The original number of each point.
+    name: Vec<u32>,
 }
 
 fn normal(v: [V; 3]) -> V {
@@ -71,11 +73,66 @@ fn quality(v: [V; 3]) -> f64 {
 }
 
 /// `color` is one colour per triangle. Points on a border between colours stay where they are.
-/// `dist` is the distance to the true surface, which no merged triangle may miss by more than `tol`.
-pub fn simplify(m: Mesh, color: &[u32], tol: f64, dist: impl Fn(V) -> f64) -> (Mesh, Vec<u32>) {
+/// `dist` is the distance to the true surface, which no merged triangle may miss by more than `tol`,
+/// given for each point.
+pub fn simplify(mut m: Mesh, color: &[u32], mut tol: Vec<f64>, dist: impl Fn(V) -> f64 + Sync) -> (Mesh, Vec<u32>) {
+    let mut color = color.to_vec();
+    // Large models are first done in slices, side by side. The points between slices wait for the last pass.
+    if m.f.len() > 60_000 {
+        let (lo, hi) = m.v.iter().fold(([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]), |(l, h), p| (std::array::from_fn(|i| l[i].min(p[i])), std::array::from_fn(|i| h[i].max(p[i]))));
+        let ax = (0..3).max_by(|a, b| (hi[*a] - lo[*a]).total_cmp(&(hi[*b] - lo[*b]))).unwrap();
+        let mut order: Vec<usize> = (0..m.f.len()).collect();
+        order.sort_by(|a, b| m.v[m.f[*a][0] as usize][ax].total_cmp(&m.v[m.f[*b][0] as usize][ax]));
+        let slices: Vec<&[usize]> = order.chunks(m.f.len().div_ceil(16)).collect();
+        let mut owner = vec![usize::MAX; m.v.len()];
+        let mut shared = vec![false; m.v.len()];
+        for (s, list) in slices.iter().enumerate() {
+            for x in list.iter().flat_map(|f| m.f[*f]).map(|x| x as usize) {
+                shared[x] |= owner[x] != usize::MAX && owner[x] != s;
+                owner[x] = s;
+            }
+        }
+        let done = parallel(slices, |list| {
+            let mut new = std::collections::HashMap::new();
+            let mut old = vec![];
+            let f: Vec<[u32; 3]> = list
+                .iter()
+                .map(|f| m.f[*f].map(|x| *new.entry(x).or_insert_with(|| { old.push(x); old.len() as u32 - 1 })))
+                .collect();
+            let colors: Vec<u32> = list.iter().map(|f| color[*f]).collect();
+            let part = Mesh { v: old.iter().map(|x| m.v[*x as usize]).collect(), f };
+            let keep = old.iter().map(|x| shared[*x as usize]).collect();
+            let (part, colors, tol, from) = pass(part, &colors, old.iter().map(|x| tol[*x as usize]).collect(), keep, &dist);
+            (part, colors, tol, from.into_iter().map(|x| old[x as usize]).collect::<Vec<u32>>())
+        });
+        // Put the slices back together where they share points.
+        let mut joined = std::collections::HashMap::new();
+        let (mut all, mut colors, mut tols) = (Mesh { v: vec![], f: vec![] }, vec![], vec![]);
+        for (part, c, t, from) in done {
+            let to: Vec<u32> = (0..part.v.len())
+                .map(|i| {
+                    let mut add = || {
+                        all.v.push(part.v[i]);
+                        tols.push(t[i]);
+                        all.v.len() as u32 - 1
+                    };
+                    if shared[from[i] as usize] { *joined.entry(from[i]).or_insert_with(add) } else { add() }
+                })
+                .collect();
+            all.f.extend(part.f.iter().map(|f| f.map(|x| to[x as usize])));
+            colors.extend(c);
+        }
+        (m, color, tol) = (all, colors, tols);
+    }
+    let none = vec![false; m.v.len()];
+    let (m, color, ..) = pass(m, &color, tol, none, &dist);
+    (m, color)
+}
+
+/// Points marked `fixed` stay. Also gives each remaining point's tolerance and its old number.
+fn pass(m: Mesh, color: &[u32], tol: Vec<f64>, mut fixed: Vec<bool>, dist: &impl Fn(V) -> f64) -> (Mesh, Vec<u32>, Vec<f64>, Vec<u32>) {
     let n = m.v.len();
     let mut seen = vec![None; n];
-    let mut fixed = vec![false; n];
     for (f, c) in m.f.iter().zip(color) {
         for x in f.map(|x| x as usize) {
             fixed[x] |= *seen[x].get_or_insert(*c) != *c;
@@ -93,6 +150,7 @@ pub fn simplify(m: Mesh, color: &[u32], tol: f64, dist: impl Fn(V) -> f64) -> (M
         heap: BinaryHeap::new(),
         tol,
         fixed,
+        name: (0..n as u32).collect(),
     };
     for (i, t) in w.f.iter().enumerate() {
         let p = t.map(|x| w.v[x as usize]);
@@ -116,7 +174,7 @@ pub fn simplify(m: Mesh, color: &[u32], tol: f64, dist: impl Fn(V) -> f64) -> (M
         }
     }
     let mut new = vec![u32::MAX; n];
-    let (mut v, mut f, mut t) = (vec![], vec![], vec![]);
+    let (mut v, mut f, mut t, mut tols, mut from) = (vec![], vec![], vec![], vec![], vec![]);
     for (i, face) in w.f.iter().enumerate().filter(|(i, _)| !w.dead[*i]) {
         t.push(color[i]);
         f.push(face.map(|x| {
@@ -124,11 +182,13 @@ pub fn simplify(m: Mesh, color: &[u32], tol: f64, dist: impl Fn(V) -> f64) -> (M
             if new[x] == u32::MAX {
                 new[x] = v.len() as u32;
                 v.push(add(w.v[x], mid));
+                tols.push(w.tol[x]);
+                from.push(w.name[x]);
             }
             new[x]
         }));
     }
-    (Mesh { v, f }, t)
+    (Mesh { v, f }, t, tols, from)
 }
 
 impl Work {
@@ -148,7 +208,8 @@ impl Work {
             }
         }
         // The sum of many small errors overstates the real one, so allow more here and check later.
-        if best.0 <= 30.0 * self.tol * self.tol {
+        let tol = self.tol[i].min(self.tol[j]);
+        if best.0 <= 30.0 * tol * tol {
             let l = sub(p, r);
             let cost = best.0 + 1e-7 * dot(l, l);
             self.heap.push(Move { cost, error: best.0, a, b, stamp: (self.stamp[i], self.stamp[j]), to: best.1 });
@@ -171,7 +232,8 @@ impl Work {
         }
         let shared = |f: &[u32; 3]| f.contains(&a) && f.contains(&b);
         let flat = mv.error < 1e-10;
-        if !flat && miss(mv.to) > self.tol {
+        let tol = self.tol[a as usize].min(self.tol[b as usize]);
+        if !flat && miss(mv.to) > tol {
             return;
         }
         for (x, _) in [(a, b), (b, a)] {
@@ -192,7 +254,7 @@ impl Work {
                     let k = t.iter().position(|k| *k == x).unwrap();
                     let (p, q) = (new[(k + 1) % 3], new[(k + 2) % 3]);
                     let spots = [mul(add(add(p, q), mv.to), 1.0 / 3.0), mid(mv.to, p)];
-                    if spots.into_iter().any(|s| miss(s) > self.tol) {
+                    if spots.into_iter().any(|s| miss(s) > tol) {
                         return;
                     }
                 }
@@ -213,7 +275,11 @@ impl Work {
             self.q[a as usize][k] += self.q[b as usize][k];
         }
         self.v[a as usize] = mv.to;
-        self.fixed[a as usize] |= self.fixed[b as usize];
+        self.tol[a as usize] = tol;
+        if self.fixed[b as usize] {
+            self.fixed[a as usize] = true;
+            self.name[a as usize] = self.name[b as usize];
+        }
         self.stamp[a as usize] += 1;
         self.stamp[b as usize] += 1;
         for x in self.neighbours(a) {

@@ -1,14 +1,19 @@
 //! JSON in, checked 3D model out.
 
+pub mod compare;
 pub mod export;
 pub mod field;
 pub mod font;
 pub mod formula;
 pub mod json;
+pub mod loft;
 pub mod math;
 pub mod measure;
 pub mod mesh;
+pub mod paint;
 pub mod path;
+pub mod picture;
+pub mod relief;
 pub mod render;
 pub mod scene;
 pub mod shape;
@@ -17,16 +22,17 @@ pub mod simplify;
 use field::Field;
 use json::J;
 use math::*;
-use mesh::{parallel, Mesh};
+use mesh::{parallel, Mesh, Raw};
 use shape::*;
-
-/// Most grid points to use. Keeps memory under about 200 MB.
-const BUDGET: f64 = 24e6;
 
 pub struct Built {
     pub mesh: Mesh,
-    /// One colour per triangle.
+    /// One colour per triangle. The top byte is the finish.
     pub color: Vec<u32>,
+    /// A colour for each triangle's corners, which differ where a colour fades.
+    pub tint: Vec<[u32; 3]>,
+    /// The space each named part takes up.
+    pub places: Vec<(String, V, V)>,
     pub lo: V,
     pub hi: V,
     pub report: Vec<(&'static str, J)>,
@@ -57,7 +63,7 @@ fn load(text: &str) -> Result<(scene::Scene, V, V), Vec<scene::Problem>> {
     let scene = scene::read(&j)?;
     let parts = &scene.parts;
     let (lo, hi) = scene::bounds(parts);
-    let room = parts.iter().map(|p| p.blend / 4.0).fold(0.0, f64::max);
+    let room = swell(parts);
     let (lo, hi) = (sub(lo, [room; 3]), add(hi, [room; 3]));
     let size = sub(hi, lo);
     if size.iter().any(|s| s.is_nan() || *s <= 0.0) {
@@ -77,39 +83,42 @@ pub fn build(text: &str, detail: Option<&str>) -> Result<Built, Vec<scene::Probl
     let parts = &scene.parts;
     let size = sub(hi, lo);
     let mut warnings: Vec<String> = vec![];
-    let steps = match detail.or(scene.detail.as_deref()) {
-        Some("draft") => 90.0,
-        Some("fine") => 320.0,
-        _ => 180.0,
+    // Cells across the longest side, how much finer or coarser than usual, and the most blocks.
+    let (steps, factor, most) = match detail.or(scene.detail.as_deref()) {
+        Some("draft") => (90.0, 1.6, 6_000),
+        Some("fine") => (320.0, 0.5, 40_000),
+        _ => (180.0, 0.9, 18_000),
     };
-    let least = (size[0] * size[1] * size[2] / BUDGET).cbrt();
-    let cell = (size[0].max(size[1]).max(size[2]) / steps).min(scene.smallest / 3.0).max(least);
-    if scene.smallest < cell * 1.2 {
-        warnings.push(format!(
-            "the thinnest dimension ({:.2} mm) is close to the {cell:.2} mm grid, so it may be missing or rough; build that part on its own for more detail",
-            scene.smallest
-        ));
-    }
-
-    let field = Field::new(parts, sub(lo, [3.0 * cell; 3]), add(hi, [3.0 * cell; 3]));
-    let raw = mesh::build(&field, lo, hi, cell);
-    if raw.f.is_empty() {
+    let base = size[0].max(size[1]).max(size[2]) / steps;
+    let field = Field::new(parts, sub(lo, [3.0 * base; 3]), add(hi, [3.0 * base; 3]));
+    let raw = mesh::build(&field, lo, hi, base, factor, most);
+    if raw.mesh.f.is_empty() {
         return Err(problem("parts", "nothing is left of the model".into(), "a cut or keep removed everything"));
     }
-    let owners = parallel(raw.v.chunks(4096).collect(), |c| c.iter().map(|p| field.owner(*p)).collect::<Vec<_>>()).concat();
-    let color: Vec<u32> = if owners.iter().all(|o| o.1 == owners[0].1) {
-        vec![owners[0].1.unwrap_or(export::PLAIN); raw.f.len()]
-    } else {
-        let middle = |f: &[u32; 3]| mul(f.iter().fold([0.0; 3], |a, i| add(a, raw.v[*i as usize])), 1.0 / 3.0);
-        let of = |f: &[u32; 3]| field.owner(middle(f)).1.unwrap_or(export::PLAIN);
-        parallel(raw.f.chunks(4096).collect(), |c| c.iter().map(of).collect::<Vec<_>>()).concat()
-    };
-    idle(parts, &raw.v, cell, "", &mut warnings);
-    let (pieces, holes) = pieces(&raw, &owners, parts, cell, &mut warnings);
-    let thin = thinnest(&field, &raw, cell);
+    let (coarse, cell) = (raw.coarse, raw.fine);
+    if raw.stretch > 1.0 {
+        warnings.push(format!(
+            "there is not enough room for all the detail asked for, so small features are up to {:.1} times coarser; {}make fewer parts tiny, or build a detailed part on its own",
+            raw.stretch,
+            if most < 40_000 { "use --detail fine, " } else { "" }
+        ));
+    }
+    let owners = parallel(raw.mesh.v.chunks(4096).collect(), |c| c.iter().map(|p| field.owner(*p)).collect::<Vec<_>>()).concat();
+    let near: Vec<(V, f64)> = raw.mesh.v.iter().copied().zip(raw.cell.iter().copied()).collect();
+    idle(parts, &near, "", &mut warnings);
+    let (pieces, holes) = pieces(&raw.mesh, &owners, parts, cell, &mut warnings);
+    let thin = thinnest(&field, &raw);
 
-    let tol = cell * 0.05;
-    let (mut mesh, color) = simplify::simplify(raw, &color, tol, |p| field.dist(p));
+    let plain = owners.iter().all(|o| o.1 == owners[0].1);
+    let first = owners[0].1.unwrap_or(export::PLAIN);
+    let (raw, color) = if plain {
+        let n = raw.mesh.f.len();
+        (raw, vec![first; n])
+    } else {
+        paint::split(raw, &owners, |p| field.owner(p).1.unwrap_or(export::PLAIN))
+    };
+    let tol = raw.cell.iter().map(|c| c * 0.05).collect();
+    let (mut mesh, mut color) = simplify::simplify(raw.mesh, &color, tol, |p| field.dist(p));
     // Merging moves points a little; put them back on the true surface.
     parallel(mesh.v.chunks_mut(1024).collect(), |c| {
         for p in c {
@@ -117,11 +126,17 @@ pub fn build(text: &str, detail: Option<&str>) -> Result<Built, Vec<scene::Probl
             for _ in 0..3 {
                 *p = sub(*p, mul(field.gradient(*p, cell * 1e-3), field.dist(*p)));
             }
-            if len(sub(*p, start)) > cell * 0.1 {
+            if len(sub(*p, start)) > coarse * 0.1 {
                 *p = start;
             }
         }
     });
+    weld(&mut mesh, &mut color);
+    let tint = if plain || !fades(parts) {
+        color.iter().map(|c| [*c; 3]).collect()
+    } else {
+        paint::corners(&mesh, &color, |p| field.owner(p).1.unwrap_or(export::PLAIN))
+    };
     let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
     for p in &mesh.v {
         for i in 0..3 {
@@ -154,7 +169,7 @@ pub fn build(text: &str, detail: Option<&str>) -> Result<Built, Vec<scene::Probl
     }
     report.push(("surface_error_mm", J::n(worst_miss(&field, &mesh))));
     report.push(("triangles", J::n(mesh.f.len() as f64)));
-    report.push(("grid_mm", J::n(cell)));
+    report.push(("grid_mm", J::nums(&[coarse, cell])));
 
     let facts = Facts { size, volume, pieces: pieces.len(), holes, thin: thin.map_or(f64::INFINITY, |t| t.0), cell };
     let checks = match &scene.check {
@@ -168,7 +183,17 @@ pub fn build(text: &str, detail: Option<&str>) -> Result<Built, Vec<scene::Probl
     if !warnings.is_empty() {
         report.push(("warnings", J::strs(&warnings)));
     }
-    Ok(Built { mesh, color, lo, hi, report, passed })
+    let place = |p: &Part| {
+        let (a, b) = scene::bounds(std::slice::from_ref(p));
+        (p.id.clone(), a, b)
+    };
+    let places = parts.iter().map(place).collect();
+    Ok(Built { mesh, color, tint, places, lo, hi, report, passed })
+}
+
+/// Does any colour fade in, instead of having a hard edge?
+fn fades(parts: &[Part]) -> bool {
+    parts.iter().any(|p| p.soft > 0.0 || matches!(&p.solid, Solid::Group(g) if fades(g)))
 }
 
 pub fn volume(m: &Mesh) -> f64 {
@@ -192,6 +217,7 @@ fn worst_miss(field: &Field, m: &Mesh) -> f64 {
 
 /// Edges that are not matched by the same edge running the other way.
 pub fn open_edges(m: &Mesh) -> usize {
+    // Going both ways along an edge the same number of times means it is closed.
     let mut e: Vec<(u32, u32, i32)> = Vec::with_capacity(m.f.len() * 3);
     for f in &m.f {
         for k in 0..3 {
@@ -203,11 +229,58 @@ pub fn open_edges(m: &Mesh) -> usize {
     e.chunk_by(|x, y| (x.0, x.1) == (y.0, y.1)).filter(|c| c.iter().map(|x| x.2).sum::<i32>() != 0).count()
 }
 
+/// Files store points less exactly than they are worked out. Neighbours that would be written as the
+/// same point become one, so no triangle has a side of no length.
+fn weld(m: &mut Mesh, color: &mut Vec<u32>) {
+    let place = |i: u32| m.v[i as usize].map(|x| x as f32);
+    let mut to: Vec<u32> = (0..m.v.len() as u32).collect();
+    let mut found = false;
+    for f in &m.f {
+        for k in 0..3 {
+            let (mut a, mut b) = (f[k], f[(k + 1) % 3]);
+            if place(a) != place(b) {
+                continue;
+            }
+            while to[a as usize] != a {
+                a = to[a as usize];
+            }
+            while to[b as usize] != b {
+                b = to[b as usize];
+            }
+            to[a.max(b) as usize] = a.min(b);
+            found = true;
+        }
+    }
+    if !found {
+        return;
+    }
+    // Each point leads to a lower one, so one pass from the lowest up settles them all.
+    for i in 0..to.len() {
+        to[i] = to[to[i] as usize];
+    }
+    let (mut f, mut c) = (vec![], vec![]);
+    for (t, col) in m.f.iter().zip(color.iter()) {
+        let t = t.map(|x| to[x as usize]);
+        if t[0] != t[1] && t[1] != t[2] && t[2] != t[0] {
+            f.push(t);
+            c.push(*col);
+        }
+    }
+    (m.f, *color) = (f, c);
+}
+
 /// Warn about parts that leave no mark on the finished surface.
-fn idle(parts: &[Part], pts: &[V], cell: f64, prefix: &str, warnings: &mut Vec<String>) {
+fn idle(parts: &[Part], pts: &[(V, f64)], prefix: &str, warnings: &mut Vec<String>) {
     let marks = parallel(parts.iter().collect(), |p| {
-        let reach = cell * 0.4 + p.blend;
-        let near: Vec<V> = pts.iter().copied().filter(|v| p.near(*v, reach).is_some_and(|d| d > -reach)).collect();
+        let near: Vec<(V, f64)> = pts
+            .iter()
+            .copied()
+            .filter(|(v, cell)| {
+                let reach = cell * 0.4 + p.blend;
+                // Panels work on everything inside them, other parts only where their own surface is.
+                p.near(*v, reach).is_some_and(|d| d > -reach || p.op == Op::Panel)
+            })
+            .collect();
         near
     });
     for (p, near) in parts.iter().zip(marks) {
@@ -216,11 +289,13 @@ fn idle(parts: &[Part], pts: &[V], cell: f64, prefix: &str, warnings: &mut Vec<S
             warnings.push(match p.op {
                 Op::Add => format!("\"{name}\" cannot be seen: it is completely inside other parts, was cut away, or is thinner than the grid"),
                 Op::Cut => format!("the cut \"{name}\" removes nothing: it misses the parts before it, or only touches their surface"),
+                Op::Panel => format!("\"{name}\" changes nothing: the surface of the parts before it does not pass through it"),
                 Op::Keep => format!("\"{name}\" changes nothing: the parts before it already fit inside it"),
             });
         } else if let (Solid::Group(inner), None) = (&p.solid, &p.hollow) {
-            let local: Vec<V> = p.at.iter().flat_map(|x| near.iter().map(|v| x.unrot(sub(*v, x.t)))).collect();
-            idle(inner, &local, cell, &format!("{name}."), warnings);
+            let by = p.squeeze();
+            let local: Vec<(V, f64)> = p.at.iter().flat_map(|x| near.iter().map(|(v, c)| (p.enter(x.unrot(sub(*v, x.t))), c / by))).collect();
+            idle(inner, &local, &format!("{name}."), warnings);
         }
     }
 }
@@ -284,6 +359,7 @@ fn pieces(m: &Mesh, owners: &[(usize, Option<u32>)], parts: &[Part], cell: f64, 
                     a = closest(b, &p.v);
                 }
                 let gap = len(sub(a, b));
+                o.push(("at", J::nums(&a.map(|x| (x * 10.0).round() / 10.0))));
                 o.push(("about_mm_from_largest", J::n((gap * 10.0).round() / 10.0)));
             }
             J::obj(o)
@@ -296,12 +372,14 @@ fn pieces(m: &Mesh, owners: &[(usize, Option<u32>)], parts: &[Part], cell: f64, 
 }
 
 /// Shortest way straight through the material, and where.
-fn thinnest(field: &Field, m: &Mesh, cell: f64) -> Option<(f64, V)> {
+fn thinnest(field: &Field, raw: &Raw) -> Option<(f64, V)> {
+    let m = &raw.mesh;
     let picks: Vec<&[u32; 3]> = m.f.iter().step_by(m.f.len() / 12000 + 1).collect();
     let far = m.v.iter().fold(0.0, |a: f64, p| a.max(len(sub(*p, m.v[0])))) * 1.1;
     parallel(picks.chunks(256).collect(), |c| {
         let mut best: Option<(f64, V)> = None;
         for f in c {
+            let cell = raw.cell[f[0] as usize];
             let p = mul(f.iter().fold([0.0; 3], |a, i| add(a, m.v[*i as usize])), 1.0 / 3.0);
             let n = field.gradient(p, cell * 1e-3);
             let start = field.dist(p);

@@ -6,6 +6,9 @@ use crate::mesh::Mesh;
 
 pub const PLAIN: u32 = 0x9fb3c8;
 
+/// How metallic and how rough each finish is, in the order of `scene::FINISHES`.
+const LOOKS: [(f64, f64); 5] = [(0.0, 0.7), (0.0, 1.0), (0.0, 0.25), (1.0, 0.35), (0.0, 0.6)];
+
 pub fn face_normal(m: &Mesh, f: &[u32; 3]) -> V {
     let [a, b, c] = f.map(|i| m.v[i as usize]);
     cross(sub(b, a), sub(c, a))
@@ -45,16 +48,18 @@ pub fn stl(m: &Mesh) -> Vec<u8> {
 }
 
 /// glTF uses metres with y up, so sizes are divided by 1000 and z becomes y.
-pub fn glb(m: &Mesh, color: &[u32]) -> Vec<u8> {
+/// Each finish becomes its own material.
+pub fn glb(m: &Mesh, tint: &[[u32; 3]]) -> Vec<u8> {
     let turn = |p: V| [p[0] as f32, p[2] as f32, -p[1] as f32];
     let normals = corner_normals(m);
     let mut seen = std::collections::HashMap::new();
-    let (mut pos, mut nor, mut col, mut idx) = (vec![], vec![], vec![], vec![]);
+    let (mut pos, mut nor, mut col, mut idx) = (vec![], vec![], vec![], vec![vec![]; LOOKS.len()]);
     let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
     let linear = |c: u32| ((c as f64 / 255.0).powf(2.2) * 255.0).round() as u8;
-    for ((f, ns), c) in m.f.iter().zip(&normals).zip(color) {
-        for (i, n) in f.iter().zip(ns) {
-            let key = (*i, *c, n.map(|x| (x * 1000.0).round() as i32));
+    for ((f, ns), c) in m.f.iter().zip(&normals).zip(tint) {
+        let idx = &mut idx[(c[0] >> 24) as usize];
+        for ((i, n), c) in f.iter().zip(ns).zip(c) {
+            let key = (*i, *c & 0xff_ffff, n.map(|x| (x * 1000.0).round() as i32));
             let next = seen.len() as u32;
             idx.push(*seen.entry(key).or_insert_with(|| {
                 let p = turn(mul(m.v[*i as usize], 0.001));
@@ -72,7 +77,8 @@ pub fn glb(m: &Mesh, color: &[u32]) -> Vec<u8> {
     let count = seen.len() as f64;
     let mut bin: Vec<u8> = pos.iter().chain(&nor).flat_map(|x: &f32| x.to_le_bytes()).collect();
     bin.extend(&col);
-    bin.extend(idx.iter().flat_map(|x| x.to_le_bytes()));
+    let mut from = bin.len() as f64;
+    bin.extend(idx.iter().flatten().flat_map(|x: &u32| x.to_le_bytes()));
     let n = |v: f64| J::Num(v);
     let view = |at: f64, len: f64, target: f64| {
         J::obj(vec![("buffer", n(0.0)), ("byteOffset", n(at)), ("byteLength", n(len)), ("target", n(target))])
@@ -85,31 +91,34 @@ pub fn glb(m: &Mesh, color: &[u32]) -> Vec<u8> {
     place.push(("max", J::nums(&hi.map(f64::from))));
     let mut paint = access(2.0, 5121.0, count, "VEC4");
     paint.push(("normalized", J::Bool(true)));
-    let attributes = J::obj(vec![("POSITION", n(0.0)), ("NORMAL", n(1.0)), ("COLOR_0", n(2.0))]);
-    let look = J::obj(vec![("metallicFactor", n(0.0)), ("roughnessFactor", n(0.7))]);
+    let mut accessors = vec![J::obj(place), J::obj(access(1.0, 5126.0, count, "VEC3")), J::obj(paint)];
+    let (mut views, mut looks, mut pieces) = (
+        vec![view(0.0, count * 12.0, 34962.0), view(count * 12.0, count * 12.0, 34962.0), view(count * 24.0, count * 4.0, 34962.0)],
+        vec![],
+        vec![],
+    );
+    for (idx, (metal, rough)) in idx.iter().zip(LOOKS).filter(|x| !x.0.is_empty()) {
+        let (many, k) = (idx.len() as f64, looks.len() as f64);
+        let look = J::obj(vec![("metallicFactor", n(metal)), ("roughnessFactor", n(rough))]);
+        looks.push(J::obj(vec![("pbrMetallicRoughness", look)]));
+        pieces.push(J::obj(vec![
+            ("attributes", J::obj(vec![("POSITION", n(0.0)), ("NORMAL", n(1.0)), ("COLOR_0", n(2.0))])),
+            ("indices", n(3.0 + k)),
+            ("material", n(k)),
+        ]));
+        accessors.push(J::obj(access(3.0 + k, 5125.0, many, "SCALAR")));
+        views.push(view(from, many * 4.0, 34963.0));
+        from += many * 4.0;
+    }
     let doc = J::obj(vec![
         ("asset", J::obj(vec![("version", J::s("2.0")), ("generator", J::s("green"))])),
         ("scene", n(0.0)),
         ("scenes", J::Arr(vec![J::obj(vec![("nodes", J::nums(&[0.0]))])])),
         ("nodes", J::Arr(vec![J::obj(vec![("mesh", n(0.0))])])),
-        ("materials", J::Arr(vec![J::obj(vec![("pbrMetallicRoughness", look)])])),
-        ("meshes", J::Arr(vec![J::obj(vec![("primitives", J::Arr(vec![J::obj(vec![
-            ("attributes", attributes),
-            ("indices", n(3.0)),
-            ("material", n(0.0)),
-        ])]))])])),
-        ("accessors", J::Arr(vec![
-            J::obj(place),
-            J::obj(access(1.0, 5126.0, count, "VEC3")),
-            J::obj(paint),
-            J::obj(access(3.0, 5125.0, idx.len() as f64, "SCALAR")),
-        ])),
-        ("bufferViews", J::Arr(vec![
-            view(0.0, count * 12.0, 34962.0),
-            view(count * 12.0, count * 12.0, 34962.0),
-            view(count * 24.0, count * 4.0, 34962.0),
-            view(count * 28.0, idx.len() as f64 * 4.0, 34963.0),
-        ])),
+        ("materials", J::Arr(looks)),
+        ("meshes", J::Arr(vec![J::obj(vec![("primitives", J::Arr(pieces))])])),
+        ("accessors", J::Arr(accessors)),
+        ("bufferViews", J::Arr(views)),
         ("buffers", J::Arr(vec![J::obj(vec![("byteLength", n(bin.len() as f64))])])),
     ]);
     let mut text = doc.write_exact().into_bytes();

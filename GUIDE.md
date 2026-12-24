@@ -1,6 +1,7 @@
 # green: guide for agents
 
 Write JSON, run `green build model.json -o model.stl --png view.png`, read the report, look at the picture, fix, repeat.
+Making something from a picture, or a figure, clothes or anything else soft? Read "Detailed models" too.
 Input can also come from standard input. Use `-o x.stl` for printing and `-o x.glb` for games, web and colour.
 
 You do not need Python or any other script: arcs, threads, text, patterns, sums and measuring are all built in.
@@ -29,9 +30,11 @@ Every shape is centred on its position, except where noted.
 | torus | ring (centre to middle of the tube), r (tube radius) |
 | prism | sides, r (to a corner) or flats (across flat sides), h, round |
 | extrude | points [[x, y], ...] around the edge, h, round, smooth. Points are used as given; h is centred |
-| wall | points [[x, y], ...] along its middle, thick, h, round, smooth, closed (joins the ends). For blades, ribs and rims. Ends are rounded |
+| wall | points [[x, y], ...] along its middle, thick, h, round, smooth, closed (joins the ends), dash [line, gap] for stitches. For blades, ribs and rims. Ends are rounded |
 | revolve | points [[radius, z], ...], round, smooth, to_axis (fills the profile in to the centre). Points are used as given |
-| tube | points [[x, y, z], ...], r or d, smooth, flat (square ends instead of round). Points are used as given |
+| tube | points [[x, y, z], ...], r or d, smooth, flat (square ends instead of round), hug. Points are used as given |
+| loft | sections [[x, y, z, width, depth], ...]: an oval that changes size along a line, for limbs, bodies, bottles and handles. flat (cut-off ends), straight (no curve between sections), level (sections stay level instead of turning with the line), square (0 oval to 1 box). A section can also be {"at", "size": [width, depth], "turn", "square"} |
+| strap | points [[x, y, z], ...], width, thick, smooth, closed, hug. A flat band |
 | thread | d (outside), pitch, h. Metric shape unless you set core (diameter), root and tip (ridge width at core and outside). left |
 | coil | ring (centre to middle of the wire), r or d of the wire, pitch, turns, left. Height is pitch * turns + d |
 | gear | teeth, module or d (outside), h. Two gears mesh when their modules match and the centres are module * (teeth1 + teeth2) / 2 apart |
@@ -65,6 +68,7 @@ Parts are applied in order.
 - `op`: "add" (default), "cut" removes this shape from everything before it, "keep" leaves only the overlap.
 - `blend`: mm. Smooths the join with everything before it, about like a fillet of that radius.
 - `hollow`: wall thickness in mm. Add `open`: "top", or a list of faces, to open it. Without `open` the space is sealed.
+- `scale`: a number or [x, y, z], stretches the part about its own centre.
 - `h`: "through" on a cut cylinder, prism or extrude goes right through everything before it.
 
 ## Placing
@@ -80,12 +84,48 @@ Use one of these to avoid working out coordinates. The part is centred on its ta
 - `repeat`: {"ring": 6, "r": 30} with optional start, arc and axis, {"grid": [4, 2], "step": [20, 15]}, or {"at": [[x, y, z], ...]}.
   A ring can climb: {"ring": 12, "turn": 30, "rise": 5} turns each copy 30 degrees further and lifts it 5 mm more. The first copy stays where it is.
   For spiral stairs, draw one step reaching out along +x (or a group of step and post) and repeat it. A matching rail is a `coil` with pitch = rise * 360 / turn.
+  {"scatter": 40, "size": [20, 1, 10], "seed": 1} spreads copies unevenly through a box, for freckles, gravel or leaves.
 - `mirror`: "x" also adds a copy flipped left to right. "xy" gives four copies. Needs `at` to move it off the centre.
 
 `at` moves a part before it is copied. To move a whole pattern, place it with `in`, `on` or `into`, or put it in a group and move the group.
 
 Faces are top, bottom, left, right, front and back. Only earlier parts in the same list can be targets.
 Targets are measured by their outer box before any cuts. An extrude or wall with `axis` "y" is drawn in x and z; with "x", in y and z.
+
+## Detailed models
+
+**Reuse.** Describe a part once in `define`, then place it like any shape:
+
+    {"define": {"buckle": [{"shape": "box", "size": [5, 2, 4]}, {"op": "cut", "shape": "box", "size": [3, 9, 1.5]}]},
+     "parts": [{"use": "buckle", "at": [0, 0, 5]}, {"use": "buckle", "at": [9, 0, 5], "scale": 1.5, "rotate": [0, 30, 0]}]}
+
+**Pockets, seams and patches that follow the surface.** `"op": "panel"` lifts what is already there wherever the shape covers it, by `raise` mm. Below 0 sinks it, so a box or `wall` makes a groove. `"op": "paint"` only changes the colour, best for thin seams and lines. `soft` fades the edge over that many mm.
+
+    {"op": "panel", "shape": "box", "size": [12, 20, 14], "round": 1, "at": [8, -10, 40], "raise": 0.8, "color": "#2d5560"}
+
+**Straps, cords and zips that lie on the surface.** Give a `strap` or `tube` `"hug": "id"`, or true for everything before it. Rough points are enough: they are moved onto the surface. `gap` lifts it, below 0 sinks it.
+
+**Cloth, hair and texture.** `relief` adds a pattern to a part or a whole group. `size` is the distance between ridges, `depth` their height.
+
+    "relief": {"kind": "folds", "size": 9, "depth": 3, "along": "z", "near": [[0, 0, 48, 30]]}
+
+- `kind`: "folds" (cloth, running round the limb), "strands" (hair), "rough", "ribs" (knitted cuffs), "weave".
+- `along`: the way the limb or hair runs. `stretch`: how long each ridge is. `seed`: another arrangement.
+- `near`: [[x, y, z, radius], ...] keeps it to some places, such as knees and elbows. It is full at the centre and gone at the radius, so make the radius about twice the limb's width. Use a list of reliefs to mix them.
+- Put relief on a group with only the cloth, and panels after that group, so pockets and zips stay crisp.
+
+**Surface finish.** `finish` next to `color`: "satin", "matte", "gloss", "metal" or "skin".
+
+**Fine detail.** Small parts get a finer grid by themselves. `"detail": 0.2` on a part asks for a 0.2 mm grid there; `"detail": "fine"` next to `parts` sets the whole model. A warning says when there was not enough room.
+
+**Look closely.** `--view` chooses what to draw, and can be repeated: `--view front --view "30,15" --view "front on head" --view "right at 0,-10,40 size 25" --size 1000`. "30,15" is turned 30 degrees and seen from 15 above.
+
+**Compare with a picture.** `green compare` measures the model against a PNG with a plain background:
+
+    green compare model.json photo.png --view front --crop 0,0,500,900 --view left --crop 700,0,960,900 --rows 30 --png compare.png
+
+`match` is how much of the two outlines overlaps, 1 being all. Each of `rows` gives a height (`up`) with where the `picture` and the `model` are, and `wider_by`, all in the model's mm.
+Work from the largest differences: get body proportions right first, then clothes, then small parts. Eyes and colours cannot be judged by outline, so look at `compare.png` as well.
 
 ## Checks
 
@@ -98,6 +138,7 @@ State what must be true. The command exits with 1 if a check fails.
 - `pieces` above 1 means something is loose. `separate_pieces` names the parts and the distance. Fix it with `gap` or `at`.
 - `thinnest` is the thinnest wall and where it is. Below about 1 mm rarely prints well. The cut end of a thread is always thin.
 - `warnings` names parts that are hidden and cuts that miss.
+- `grid_mm` is the largest and smallest grid used.
 - `surface_error_mm` is how far the triangles stray from the ideal shape. Use `--detail fine` to lower it.
 - Errors give the path of each mistake and usually a hint. All mistakes are listed at once.
 
