@@ -8,7 +8,7 @@ An agent describes a shape. `green` builds it, draws it, measures it, and says w
 
 [![Release](https://img.shields.io/github/v/release/spekGod/project-green?color=2e9e5b)](https://github.com/spekGod/project-green/releases) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-2e9e5b)](LICENSE) ![Written in Rust](https://img.shields.io/badge/written_in-Rust-b7410e) ![Dependencies: none](https://img.shields.io/badge/dependencies-none-2e9e5b)
 
-[Quick start](#quick-start) · [See it work](#see-it-work) · [Features](#features) · [Results](#results) · [Guide for agents](GUIDE.md)
+[Install](#install) · [See it work](#see-it-work) · [Features](#features) · [Results](#results) · [Guide for agents](GUIDE.md)
 
 <img src="assets/examples.png" alt="Eight models made with green: a robot, a thumbscrew with a spring, a spiral staircase, a mug, a sign, an enclosure, a vase and a stool" width="100%">
 
@@ -22,18 +22,48 @@ AI agents can design objects, but the usual tools make them write long scripts, 
 
 `green` is one small program with no Python, no Blender and no graphics card. The agent writes JSON, which it already knows, and gets back facts it can act on.
 
-## Quick start
+## Install
 
-You need [Rust](https://rustup.rs).
+On macOS or Linux:
 
 ```bash
-git clone https://github.com/spekGod/project-green
-cd project-green
-cargo build --release
-./target/release/green build examples/robot.json -o robot.glb --png robot.png
+curl -fsSL https://github.com/spekGod/project-green/releases/latest/download/install.sh | sh
 ```
 
-To let an agent use it, put `green` on its path and add one line to its instructions:
+This puts one file, `green`, in `~/.local/bin`, after checking the download against its published checksum. It needs no admin rights, and tells you if that folder is not on your path. Run it again to update, or delete the file to uninstall.
+
+Then make something:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/spekGod/project-green/main/examples/robot.json \
+  | green build - -o robot.glb --png robot.png
+```
+
+<details>
+<summary><b>Windows, other ways to install, and settings</b></summary>
+
+**Windows:** download [green-x86_64-pc-windows-msvc.zip](https://github.com/spekGod/project-green/releases/latest/download/green-x86_64-pc-windows-msvc.zip) and put `green.exe` in a folder on your path.
+
+**By hand:** the [latest release](https://github.com/spekGod/project-green/releases/latest) has a file for each system, and `SHA256SUMS` to check them with. The programs are not signed by Apple or Microsoft, so a copy downloaded with a browser may show a warning.
+
+**With [Rust](https://rustup.rs):**
+
+```bash
+cargo install --git https://github.com/spekGod/project-green
+```
+
+**Settings for the installer:** `GREEN_INSTALL_DIR` chooses the folder and `GREEN_VERSION` the version:
+
+```bash
+curl -fsSL https://github.com/spekGod/project-green/releases/latest/download/install.sh \
+  | GREEN_INSTALL_DIR=/opt/tools GREEN_VERSION=0.4.1 sh
+```
+
+[Read the installer](install.sh) first if you like. It is short.
+
+</details>
+
+To let an agent use it, add one line to its instructions:
 
 > Make 3D models with the command-line tool `green`. Run `green guide` first to learn the format.
 
@@ -152,8 +182,9 @@ Each shape is a formula for the distance to its surface, which makes cutting, ro
 | `src/lib.rs` | measures and checks the result |
 | `src/measure.rs` | answers where there is material |
 | `src/render.rs`, `src/export.rs` | pictures, STL and GLB |
+| `.github/workflows/release.yml` | builds and tests each system, and publishes releases |
 
-Run the tests with `cargo test`.
+To work on the code, clone the repository and run `cargo build --release` and `cargo test`.
 
 </details>
 
@@ -162,7 +193,7 @@ Run the tests with `cargo test`.
 - Surfaces are close approximations, not exact CAD geometry, and there is no STEP output.
 - Very thin details on a large model can be lost. The report warns when that is likely.
 - Text comes in one built-in font. There are no textures and no animation.
-- It has only been tested on macOS so far.
+- The benchmark was only run on macOS. The tests run on macOS, Linux and Windows.
 
 ## Licence
 

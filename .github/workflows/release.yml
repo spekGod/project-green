@@ -1,0 +1,105 @@
+# Builds and tests green on Linux and Windows for each pull request.
+# Pushing a tag such as v0.4.1 also prepares a draft release with the programs and the installer.
+# GitHub often has no Mac free, so .github/release-mac.sh adds the Mac programs and publishes it.
+name: Build
+
+on:
+  pull_request:
+  push:
+    tags: ["v*"]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name != 'release'
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag matches the version
+        if: github.ref_type == 'tag'
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - run: rustup target add "$TARGET"
+      - run: cargo test --release --locked --target "$TARGET"
+      - run: cargo build --release --locked --target "$TARGET"
+      - name: Pack
+        run: |
+          mkdir -p dist pack
+          cp LICENSE pack/
+          if [[ $TARGET == *windows* ]]; then
+            cp "target/$TARGET/release/green.exe" pack/
+            (cd pack && 7z a -bso0 "../dist/green-$TARGET.zip" green.exe LICENSE)
+          else
+            cp "target/$TARGET/release/green" pack/
+            tar -czf "dist/green-$TARGET.tar.gz" -C pack green LICENSE
+          fi
+      - name: Try the installer
+        if: runner.os != 'Windows'
+        run: |
+          mkdir try
+          cp dist/* try/
+          (cd try && shasum -a 256 -- *.tar.gz > SHA256SUMS)
+          GREEN_DOWNLOAD_URL="file://$PWD/try" GREEN_INSTALL_DIR="$PWD/try/bin" sh install.sh
+          try/bin/green build examples/robot.json -o robot.glb --png robot.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: green-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Draft release
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Prepare the draft
+        run: |
+          cp install.sh dist/
+          cd dist
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "green ${GITHUB_REF_NAME#v}" --generate-notes -- *
+
+  installed:
+    name: Install from the release (${{ matrix.os }})
+    if: github.event_name == 'release'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    steps:
+      - run: |
+          curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/install.sh" | sh
+          test "$("$HOME/.local/bin/green" --version)" = "green ${GITHUB_REF_NAME#v}"
