@@ -1,10 +1,11 @@
-# Builds and tests green on Linux and Windows for each pull request.
+# Builds and tests green on Linux and Windows for each pull request that changes src/.
 # Pushing a tag such as v0.4.1 also prepares a draft release with the programs and the installer.
 # GitHub often has no Mac free, so .github/release-mac.sh adds the Mac programs and publishes it.
 name: Build
 
 on:
   pull_request:
+    paths: ["src/**"]
   push:
     tags: ["v*"]
   release:
