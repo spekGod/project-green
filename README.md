@@ -6,7 +6,7 @@
 
 An agent describes a shape. `green` builds it, draws it, measures it, and says what is wrong.
 
-[![Release](https://img.shields.io/github/v/release/spekGod/project-green?color=2e9e5b)](https://github.com/spekGod/project-green/releases) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-2e9e5b)](LICENSE) ![Written in Rust](https://img.shields.io/badge/written_in-Rust-b7410e) ![Dependencies: none](https://img.shields.io/badge/dependencies-none-2e9e5b) ![Size: 800 KB](https://img.shields.io/badge/size-800_KB-2e9e5b)
+[![Release](https://img.shields.io/github/v/release/spekGod/project-green?color=2e9e5b)](https://github.com/spekGod/project-green/releases) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-2e9e5b)](LICENSE) ![Written in Rust](https://img.shields.io/badge/written_in-Rust-b7410e) ![Dependencies: none](https://img.shields.io/badge/dependencies-none-2e9e5b) ![Size: 1.1 MB](https://img.shields.io/badge/size-1.1_MB-2e9e5b)
 
 [Install](#install) · [See it work](#see-it-work) · [Complex models](#complex-models) · [Features](#features) · [Results](#results) · [Guide for agents](GUIDE.md)
 
@@ -20,7 +20,7 @@ An agent describes a shape. `green` builds it, draws it, measures it, and says w
 
 AI agents can design objects, but the usual tools make them write long scripts, and then leave them guessing whether the result is right.
 
-`green` is **one 800 KB file**, with no Python, no Blender and no graphics card. The agent writes JSON, which it already knows, and gets back facts it can act on.
+`green` is **one 1.1 MB file**, with no Python, no Blender and no graphics card. The agent writes JSON, which it already knows, and gets back facts it can act on.
 
 ## Install
 
@@ -30,7 +30,7 @@ On macOS or Linux:
 curl -fsSL https://github.com/spekGod/project-green/releases/latest/download/install.sh | sh
 ```
 
-This downloads about half a megabyte and puts one file, `green`, in `~/.local/bin`, after checking the download against its published checksum. It needs no admin rights, and tells you if that folder is not on your path. Run it again to update, or delete the file to uninstall.
+This downloads less than a megabyte and puts one file, `green`, in `~/.local/bin`, after checking the download against its published checksum. It needs no admin rights, and tells you if that folder is not on your path. Run it again to update, or delete the file to uninstall.
 
 Then make something:
 
@@ -44,7 +44,7 @@ curl -fsSL https://raw.githubusercontent.com/spekGod/project-green/main/examples
 
 **Windows:** download [green-x86_64-pc-windows-msvc.zip](https://github.com/spekGod/project-green/releases/latest/download/green-x86_64-pc-windows-msvc.zip) and put `green.exe` in a folder on your path.
 
-**Size:** 800 KB is the program for Macs with Apple silicon in version 0.4.1. The others are 750 KB (Windows), 913 KB (Intel Mac), 922 KB (Linux on ARM) and 1.1 MB (Linux on x86).
+**Size:** 1.1 MB is the program for Macs with Apple silicon in version 0.5.0. The others are 1.2 MB (Windows), 1.3 MB (Intel Mac), 1.2 MB (Linux on ARM) and 1.6 MB (Linux on x86).
 
 **By hand:** the [latest release](https://github.com/spekGod/project-green/releases/latest) has a file for each system, and `SHA256SUMS` to check them with. The programs are not signed by Apple or Microsoft, so a copy downloaded with a browser may show a warning.
 
@@ -58,7 +58,7 @@ cargo install --git https://github.com/spekGod/project-green
 
 ```bash
 curl -fsSL https://github.com/spekGod/project-green/releases/latest/download/install.sh \
-  | GREEN_INSTALL_DIR=/opt/tools GREEN_VERSION=0.4.1 sh
+  | GREEN_INSTALL_DIR=/opt/tools GREEN_VERSION=0.5.0 sh
 ```
 
 [Read the installer](install.sh) first if you like. It is short.
@@ -130,8 +130,6 @@ An AI agent was given one picture of a hiker, seen from the front, side and back
 
 `green compare` measured it against the picture along the way. The outlines overlap by **92%**, up from 86% for the agent's first version, which was made before `green` had tapered shapes, cloth folds and fitted panels.
 
-The hiker needs a version newer than 0.4.1. Until that is released, build `green` from source as shown [below](#how-it-works).
-
 A decorated Christmas tree with a toy train, and a camera with a zoom lens and a picture on its screen:
 
 <img src="assets/christmas_tree.png" alt="A Christmas tree with baubles, bells, garland and presents, circled by a toy train, from two sides and from above" width="100%">
@@ -151,7 +149,7 @@ A decorated Christmas tree with a toy train, and a camera with a zoom lens and a
 <details>
 <summary><b>How this was timed</b></summary>
 
-- **Building** is the whole `green build` command, writing a GLB and a picture. It is the middle of five runs on an Apple M3 with 8 GB of memory, in normal use. The slowest runs took 27.8, 4.3 and 3.6 seconds. At draft detail the hiker takes about 10 seconds.
+- **Building** is the whole `green build` command, writing a GLB and a picture. It is the middle of five runs with green 0.5.0 on an Apple M3 with 8 GB of memory, in normal use. The slowest runs took 27.8, 4.3 and 3.6 seconds. At draft detail the hiker takes about 10 seconds.
 - **Making the hiker** has no fair time. Claude Opus 5.6 made it while also improving `green` itself. Its simpler first version took 7 minutes 10 seconds from the request to the last build.
 - **The overlap** is the shared area of the two outlines divided by their combined area, averaged over the front, side and back. It says nothing about faces, folds or colours.
 - **The tree and the camera** were made side by side, with some checks in Blender, so there is no fair time for making them either.
