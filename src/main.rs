@@ -1,11 +1,14 @@
 use green::{build, compare, export, json::J, measure, picture, problems, render, scene::Problem};
 use std::io::Read;
 
+mod mcp;
+
 const HELP: &str = r#"green: JSON in, checked 3D model out
 
   green build [FILE] [-o MODEL]... [--png PICTURE] [--detail draft|normal|fine]
   green measure FILE QUESTION...
   green compare FILE PICTURE [--view VIEW [--crop L,T,R,B]]... [--rows N] [--png PICTURE]
+  green mcp
   green guide
 
 FILE is the JSON to build; leave it out, or use -, to read standard input.
@@ -25,6 +28,9 @@ and it reports along the one left out. r is the distance from the z axis, a the 
   "a=0 z=7"        outward from z      "r=8 z=7"         round a circle, in degrees
   "z=7"            a slice             "x=5 y=0 z=2"     one point
   "0,0,5 to 9,0,8" between two points  "a=0 z=2:9:0.5"   a range, from:to:step
+
+mcp serves build and edit to agents over the Model Context Protocol, on standard input and
+output. Each reply carries the report and a picture.
 
 The report is printed as JSON. Sizes are in mm and z points up.
 
@@ -46,10 +52,11 @@ fn main() {
         Some("build") => run(&args[1..]),
         Some("measure") => ask(&args[1..]),
         Some("compare") => against(&args[1..]),
+        Some("mcp") => mcp::serve(),
         Some("guide") => print!("{}", include_str!("../GUIDE.md")),
         Some("version" | "--version") => println!("green {}", env!("CARGO_PKG_VERSION")),
         None | Some("help" | "--help" | "-h") => println!("{HELP}"),
-        Some(c) => stop(2, "", &format!("unknown command \"{c}\""), "use build, measure, compare, guide or help"),
+        Some(c) => stop(2, "", &format!("unknown command \"{c}\""), "use build, measure, compare, mcp, guide or help"),
     }
 }
 

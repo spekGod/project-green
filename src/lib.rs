@@ -96,16 +96,26 @@ pub fn build(text: &str, detail: Option<&str>) -> Result<Built, Vec<scene::Probl
         return Err(problem("parts", "nothing is left of the model".into(), "a cut or keep removed everything"));
     }
     let (coarse, cell) = (raw.coarse, raw.fine);
-    if raw.stretch > 1.0 {
-        warnings.push(format!(
-            "there is not enough room for all the detail asked for, so small features are up to {:.1} times coarser; {}make fewer parts tiny, or build a detailed part on its own",
-            raw.stretch,
-            if most < 40_000 { "use --detail fine, " } else { "" }
-        ));
-    }
     let owners = parallel(raw.mesh.v.chunks(4096).collect(), |c| c.iter().map(|p| field.owner(*p)).collect::<Vec<_>>()).concat();
     let near: Vec<(V, f64)> = raw.mesh.v.iter().copied().zip(raw.cell.iter().copied()).collect();
-    idle(parts, &near, "", &mut warnings);
+    let mut rough = vec![];
+    idle(parts, &near, "", &mut warnings, &mut rough);
+    // Coarser cells than asked for only matter where a part gets too few of them to keep its shape.
+    if raw.stretch > 1.0 {
+        let finer = if most < 40_000 { "use --detail fine, " } else { "" };
+        if !rough.is_empty() {
+            let more = if rough.len() > 6 { format!(" and {} more", rough.len() - 6) } else { String::new() };
+            warnings.push(format!(
+                "there is not enough room for all the detail asked for, so {}{more} may look rough or lose detail; {finer}make their smallest sizes larger, or build them as a model of their own",
+                rough.iter().take(6).map(|n| format!("\"{n}\"")).collect::<Vec<_>>().join(", "),
+            ));
+        } else if raw.stretch >= 4.0 && field.everything().has_cuts() {
+            warnings.push(format!(
+                "there is not enough room for all the detail asked for: walls or gaps left by cuts that are thinner than {:.1} mm may be missing; {finer}or build that area as a model of its own",
+                base / 8.0 * raw.stretch,
+            ));
+        }
+    }
     let (pieces, holes) = pieces(&raw.mesh, &owners, parts, cell, &mut warnings);
     let thin = thinnest(&field, &raw);
 
@@ -270,7 +280,8 @@ fn weld(m: &mut Mesh, color: &mut Vec<u32>) {
 }
 
 /// Warn about parts that leave no mark on the finished surface.
-fn idle(parts: &[Part], pts: &[(V, f64)], prefix: &str, warnings: &mut Vec<String>) {
+/// Warn about parts that nothing of can be seen, and collect those whose cells are too large for them.
+fn idle(parts: &[Part], pts: &[(V, f64)], prefix: &str, warnings: &mut Vec<String>, rough: &mut Vec<String>) {
     let marks = parallel(parts.iter().collect(), |p| {
         let near: Vec<(V, f64)> = pts
             .iter()
@@ -295,7 +306,14 @@ fn idle(parts: &[Part], pts: &[(V, f64)], prefix: &str, warnings: &mut Vec<Strin
         } else if let (Solid::Group(inner), None) = (&p.solid, &p.hollow) {
             let by = p.squeeze();
             let local: Vec<(V, f64)> = p.at.iter().flat_map(|x| near.iter().map(|(v, c)| (p.enter(x.unrot(sub(*v, x.t))), c / by))).collect();
-            idle(inner, &local, &format!("{name}."), warnings);
+            idle(inner, &local, &format!("{name}."), warnings, rough);
+        } else {
+            // `fine` is a third of the narrowest size, so beyond twice that there are under 1.5 cells across.
+            let mut cells: Vec<f64> = near.iter().map(|n| n.1).collect();
+            let mid = cells.len() / 2;
+            if *cells.select_nth_unstable_by(mid, f64::total_cmp).1 > p.fine * 2.0 {
+                rough.push(name);
+            }
         }
     }
 }

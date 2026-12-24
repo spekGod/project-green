@@ -69,6 +69,14 @@ To let an agent use it, add one line to its instructions:
 
 > Make 3D models with the command-line tool `green`. Run `green guide` first to learn the format.
 
+Or connect it over the Model Context Protocol, which saves an agent steps: each build sends the picture back with the report, and one part can be changed by its id without sending the model again. In Claude Code:
+
+```bash
+claude mcp add green -- green mcp
+```
+
+It has three tools, `guide`, `build` and `edit`, and reads and writes files from the folder it is started in.
+
 ## See it work
 
 **1. The agent writes JSON.** Here is a thumbscrew: a gear for a knob, a real thread and a spring.
